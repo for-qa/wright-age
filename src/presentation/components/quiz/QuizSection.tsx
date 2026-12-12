@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { Question } from '../../../core/entities/Question';
-import { getQuizQuestionsUseCase } from '../../../data/di/container';
+import { seededShuffle } from '../../../core/utils/seededShuffle';
+import { getQuizQuestionsUseCase, submitQuizAnswerUseCase } from '../../../data/di/container';
+import { useMasteryStore } from '../../store/masteryStore';
 import { QuizCard } from './QuizCard';
 
 interface QuizSectionProps {
@@ -9,31 +11,6 @@ interface QuizSectionProps {
 
 /** question HTML → selected option originalIndex */
 type AnswerMap = Record<string, number>;
-
-function hashString(str: string): number {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + (str.codePointAt(i) || 0);
-    hash = Math.trunc(hash);
-  }
-  return Math.abs(hash);
-}
-
-function seededShuffle<T>(array: readonly T[], seedStr: string): T[] {
-  const arr = [...array];
-  let seed = hashString(seedStr);
-
-  const random = () => {
-    const x = Math.sin(seed++) * 10000;
-    return x - Math.floor(x);
-  };
-
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
 
 function newQuizSeed(): string {
   const buf = new Uint32Array(1);
@@ -129,6 +106,8 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
   const [answers, setAnswers] = useState<AnswerMap>(() => readStoredAnswers(topicFile));
   const [answersEpoch, setAnswersEpoch] = useState(0);
 
+  const { recordAnswer } = useMasteryStore();
+
   const { correct: correctCount, wrong: wrongCount } = useMemo(
     () => scoreFromAnswers(activeQuestions, answers),
     [activeQuestions, answers],
@@ -137,6 +116,8 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
   const handleAnswer = useCallback(
     (q: Question, selectedOriginalIdx: number) => {
       const key = questionKey(q);
+      const isCorrect = submitQuizAnswerUseCase.execute(q, selectedOriginalIdx);
+      recordAnswer(topicFile, q.question, isCorrect);
       setAnswers((prev) => {
         if (Object.hasOwn(prev, key)) return prev;
         const next = { ...prev, [key]: selectedOriginalIdx };
@@ -144,7 +125,7 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
         return next;
       });
     },
-    [topicFile],
+    [recordAnswer, topicFile],
   );
 
   const handleShuffle = useCallback(() => {

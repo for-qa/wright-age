@@ -232,7 +232,18 @@ const expensiveProducts = page.locator('.product-card').filter({
   has: page.getByText('$500', { exact: false }),
 });
 
-await page.getByRole('navigation').getByRole('link', { name: 'Electronics' }).click();</code></pre>
+await page.getByRole('navigation').getByRole('link', { name: 'Electronics' }).click();
+
+// Combinators: .and() and .or()
+const submitBtn = page.getByRole('button', { name: 'Pay Now' })
+  .or(page.getByRole('button', { name: 'Complete Order' }));
+await submitBtn.click();
+
+const activeItem = page.getByRole('listitem').and(page.locator('.selected'));</code></pre>
+        <div class="note note-warn">
+          <span class="note-i">⚠</span>
+          <p><strong>Interview Gotcha — Strict Mode &amp; Shadow DOM:</strong> Playwright locators are <strong>strict by default</strong>: if <code>.click()</code> matches 2+ elements, Playwright throws a <code>strict mode violation</code> instead of silently clicking the first match. Narrow with <code>.filter()</code>, <code>.first()</code>, or <code>.nth()</code>. Also, Playwright CSS and role locators <strong>automatically pierce open Shadow DOM</strong> — no special shadow-root traversal needed.</p>
+        </div>
       </div>
 
       <div class="sec" id="loc-lists">

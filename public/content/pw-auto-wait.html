@@ -354,12 +354,28 @@ await expect(page.getByTestId('product-card')).toHaveCount(20);
 await page.getByRole('button', { name: 'Submit Order' }).click();
 await page.waitForURL('**/order-confirmation');
 
-// Wait for SPA to settle
+// Wait for SPA to settle (specific state or response — avoid networkidle!)
 await page.goto('/products');
-await page.waitForLoadState('networkidle');
+await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
 
 // Wait for spinner to leave
-await page.locator('.loading-spinner').waitFor({ state: 'hidden' });</code></pre>
+await page.locator('.loading-spinner').waitFor({ state: 'hidden' });
+
+// Poll an API or async computation until it matches
+await expect.poll(async () => {
+  const res = await page.request.get('/api/orders/ORD-1');
+  return (await res.json()).status;
+}, { timeout: 15000 }).toBe('processed');
+
+// Retry a multi-step assertion block until it passes
+await expect(async () => {
+  await page.getByRole('button', { name: 'Refresh Status' }).click();
+  await expect(page.getByTestId('order-status')).toHaveText('Shipped');
+}).toPass({ timeout: 15000 });</code></pre>
+        <div class="note note-warn">
+          <span class="note-i">⚠</span>
+          <p><strong>Interview Gotcha — Avoid <code>waitForLoadState('networkidle')</code>:</strong> Playwright officially discourages <code>networkidle</code> for tests because analytics beacons, WebSockets, or polling intervals can keep the network busy or settle prematurely. Always wait for a <strong>specific UI state</strong> or <code>waitForResponse()</code> instead.</p>
+        </div>
       </div>
 
       <div class="sec" id="aw-realworld">

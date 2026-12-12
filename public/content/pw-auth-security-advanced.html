@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Advanced Auth, SSO, OTP &amp; Security — Playwright Learning Path</title>
+  <meta name="description" content="Playwright OAuth2/OIDC SSO flows, OTP and magic-link testing via email APIs, sessionStorage injection, Basic Auth, client certs, RBAC matrices, and staging CAPTCHA policy." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">Advanced Auth &amp; Security</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-auth-security-advanced">
+      <div class="nav-logo"><div class="v">Enterprise</div><h2>Auth &amp; SSO</h2></div>
+      <div class="nav-group">Storage &amp; Session</div>
+      <a href="#auth-intro">Why Real Auth Is Hard</a>
+      <a href="#auth-sessionstorage">sessionStorage &amp; addInitScript</a>
+      <div class="nav-group">SSO, OTP &amp; RBAC</div>
+      <a href="#auth-sso-otp">OAuth / SSO &amp; OTP / Magic Links</a>
+      <a href="#auth-rbac">Multi-Role RBAC Projects</a>
+      <div class="nav-group">HTTP &amp; Staging Gates</div>
+      <a href="#auth-http-certs">Basic Auth, Headers &amp; Client Certs</a>
+      <a href="#auth-captcha">CAPTCHA &amp; Bot Protection in Staging</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#auth-mistakes">⚠ Common Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#auth-takeaways">Key Takeaways</a>
+      <a href="#auth-cheatsheet">Cheatsheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="auth-top">
+        <div class="hero-tags">
+          <span class="hero-tag">OAuth / SSO</span>
+          <span class="hero-tag">sessionStorage</span>
+          <span class="hero-tag">RBAC</span>
+        </div>
+        <h1>Advanced Auth, <span>SSO, OTP &amp; Security</span></h1>
+        <p>Real companies don't use Sauce Demo passwords. They use Auth0/Okta OAuth, JWTs in <code>sessionStorage</code>, email OTPs, RBAC roles, Basic Auth staging walls, and bot protection.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">3</div><div class="stat-l">Storage Mechanisms</div></div>
+          <div class="stat"><div class="stat-n">0</div><div class="stat-l">Prod Secrets In Git</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="auth-intro">
+        <div class="sec-label">🔐 Real-World Challenge</div>
+        <h2>The Three Storage Traps</h2>
+        <p>Interviewers test whether you know what Playwright's <code>storageState</code> actually persists:</p>
+        <ul>
+          <li><strong>HTTP Cookies:</strong> Saved by both <code>request.storageState()</code> and <code>context.storageState()</code>.</li>
+          <li><strong><code>localStorage</code>:</strong> Saved <em>only</em> by <code>context.storageState()</code> (from a real browser page), not <code>request.storageState()</code>.</li>
+          <li><strong><code>sessionStorage</code>:</strong> <strong>NOT saved by <code>storageState</code> at all</strong> (it is tab-scoped)!</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="auth-sessionstorage">
+        <div class="sec-label">💉 Senior Gotcha</div>
+        <h2>Injecting <code>sessionStorage</code> via <code>addInitScript()</code></h2>
+        <p>If your app stores its access token in <code>window.sessionStorage</code>, save the token to a JSON file during setup and re-inject it before page scripts run using <code>context.addInitScript()</code>:</p>
+        <pre><code>// auth.setup.ts — capture sessionStorage explicitly
+const sessionToken = await page.evaluate(() => sessionStorage.getItem('access_token'));
+fs.writeFileSync('playwright/.auth/session.json', JSON.stringify({ sessionToken }));
+
+// fixtures/auth.ts — inject into every new page BEFORE app JS executes
+test.beforeEach(async ({ context }) => {
+  const { sessionToken } = JSON.parse(fs.readFileSync('playwright/.auth/session.json', 'utf-8'));
+  await context.addInitScript((token) => {
+    window.sessionStorage.setItem('access_token', token);
+  }, sessionToken);
+});</code></pre>
+      </div>
+
+      <div class="sec" id="auth-sso-otp">
+        <div class="sec-label">🔑 Enterprise Auth</div>
+        <h2>Handling OAuth2 / SSO, OTP &amp; Magic Links</h2>
+        <p>Never automate Google/Okta production login UI in every test—they rate-limit and trigger bot detection. Use the sanctioned enterprise patterns:</p>
+        <div class="card ph1-card">
+          <div class="card-head"><div class="card-num">1</div><div class="card-title">OAuth2 Resource Owner / Test Token Exchange in Setup</div></div>
+          <div class="card-body">
+            <pre><code>// Obtain token directly from Auth0/Okta test tenant API in auth.setup.ts
+const tokenRes = await request.post(process.env.OIDC_TOKEN_URL!, {
+  form: {
+    grant_type: 'password',
+    client_id: process.env.AUTH_CLIENT_ID!,
+    username: process.env.TEST_USER!,
+    password: process.env.TEST_PASSWORD!,
+  },
+});
+const { access_token } = await tokenRes.json();</code></pre>
+          </div>
+        </div>
+        <div class="card ph2-card">
+          <div class="card-head"><div class="card-num">2</div><div class="card-title">Email OTP / Magic Link via Test Inbox API (MailHog / Mailosaur)</div></div>
+          <div class="card-body">
+            <pre><code>await page.getByLabel('Email').fill(inboxAddress);
+await page.getByRole('button', { name: 'Send OTP' }).click();
+
+// Poll test-mail API with expect.poll() — zero waitForTimeout!
+let otpCode = '';
+await expect.poll(async () => {
+  const mail = await request.get(`https://mailhog.staging.local/api/v2/messages?limit=1`);
+  const body = (await mail.json()).items?.[0]?.Content?.Body ?? '';
+  const match = body.match(/\b(\d{6})\b/);
+  otpCode = match?.[1] ?? '';
+  return otpCode;
+}, { timeout: 20000 }).toMatch(/^\d{6}$/);
+
+await page.getByLabel('Verification Code').fill(otpCode);</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="auth-rbac">
+        <div class="sec-label">🛡️ Permissions</div>
+        <h2>Multi-Role RBAC Testing (Admin vs. Buyer vs. Guest)</h2>
+        <p>Create separate <code>storageState</code> files per role (`admin.json`, `buyer.json`) in your setup project, then override <code>test.use({ storageState })</code> per describe block—or spin up multiple contexts in one test:</p>
+        <pre><code>test.describe('Admin Refund Controls', () => {
+  test.use({ storageState: 'playwright/.auth/admin.json' });
+  test('admin can issue refund', async ({ page }) => { /* ... */ });
+});
+
+test.describe('Buyer Restrictions', () => {
+  test.use({ storageState: 'playwright/.auth/buyer.json' });
+  test('buyer receives 403 / hidden refund controls', async ({ page }) => {
+    await page.goto('/admin/refunds');
+    await expect(page.getByText(/access denied|unauthorized/i)).toBeVisible();
+  });
+});</code></pre>
+      </div>
+
+      <div class="sec" id="auth-http-certs">
+        <div class="sec-label">🌐 HTTP &amp; TLS</div>
+        <h2>Basic Auth, Custom Headers &amp; Client Certificates</h2>
+        <pre><code>// playwright.config.ts
+use: {
+  // Staging environment behind HTTP Basic Auth wall
+  httpCredentials: {
+    username: process.env.STAGING_BASIC_USER!,
+    password: process.env.STAGING_BASIC_PASS!,
+  },
+  // Custom header to route traffic or identify CI runs
+  extraHTTPHeaders: {
+    'x-e2e-test-runner': 'playwright',
+  },
+  // Mutual TLS client certificate for B2B APIs
+  clientCertificates: [{
+    origin: 'https://b2b-staging.shop.example',
+    certPath: './certs/client.pem',
+    keyPath: './certs/client.key',
+  }],
+}</code></pre>
+      </div>
+
+      <div class="sec" id="auth-captcha">
+        <div class="sec-label">⚖️ Ethics &amp; Architecture</div>
+        <h2>How Teams Handle CAPTCHA in Staging (Without Bypassing Security)</h2>
+        <p>A classic senior question: <em>"Our signup form has reCAPTCHA/Turnstile—how do you automate it?"</em></p>
+        <p><strong>Never try to solve or hack production CAPTCHAs.</strong> Instead, coordinate with engineering on a sanctioned staging test setup:</p>
+        <ul>
+          <li>Use the provider's <strong>official test keys</strong> (e.g., Google reCAPTCHA test site key that always passes in staging).</li>
+          <li>Or disable CAPTCHA in non-prod via an <strong>environment feature flag</strong> / signed internal test-header gated strictly to staging networks.</li>
+          <li>Ensure <code>playwright/.auth/</code> is added to <code>.gitignore</code> so session cookies/tokens are never committed!</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="auth-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Common Mistakes</h2>
+        <ul style="list-style-type: none; padding: 0;">
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Committing <code>playwright/.auth/*.json</code> to Git:</strong> Leaks live staging/user session tokens!
+            <br>✅ <strong>Always add <code>playwright/.auth/</code> to <code>.gitignore</code></strong> and generate fresh auth in CI setup.
+          </li>
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Expecting <code>storageState</code> to restore <code>sessionStorage</code>:</strong> Fails silently after page navigation.
+            <br>✅ <strong>Use <code>context.addInitScript()</code></strong> to populate <code>sessionStorage</code> keys before scripts run.
+          </li>
+          <li>
+            ❌ <strong>Automating real Google/Microsoft OAuth UI in CI:</strong> Triggers MFA challenges and bot locks.
+            <br>✅ <strong>Use OIDC test-tenant token exchange</strong> or a dedicated non-prod auth stub endpoint.
+          </li>
+        </ul>
+      </div>
+
+      <div class="sec" id="auth-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li><code>request.storageState()</code> saves cookies; <code>context.storageState()</code> saves cookies + <code>localStorage</code>; <code>sessionStorage</code> needs <code>addInitScript()</code>.</li>
+          <li>Poll MailHog/Mailosaur APIs with <code>expect.poll()</code> for OTP/magic-link flows.</li>
+          <li>Test RBAC boundaries by pairing role-specific <code>storageState</code> files with <code>test.use()</code>.</li>
+          <li>Handle staging Basic Auth with <code>httpCredentials</code> and CAPTCHAs via official test keys / staging feature flags.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="auth-cheatsheet">
+        <div class="sec-label">📋 Reference</div>
+        <h2>Cheatsheet</h2>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Auth Challenge</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Solution</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">JWT in <code>sessionStorage</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>context.addInitScript(() =&gt; sessionStorage.setItem(...))</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">OTP / Magic link</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>expect.poll()</code> against test inbox API</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">HTTP Basic Auth wall</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>use: { httpCredentials: { username, password } }</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">RBAC verification</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>test.use({ storageState: 'buyer.json' })</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Staging CAPTCHA</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Official test keys / staging-only feature flag</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>

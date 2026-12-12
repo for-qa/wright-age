@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ultimate Playwright Interview Q&amp;A &amp; Bug-Hunt Lab — Playwright Learning Path</title>
+  <meta name="description" content="25+ real Playwright interview questions, interactive Spot-the-Bug output prediction challenges, live-coding patterns, and Senior SDET system-design answers." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">Interview Bank</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-interview-bank">
+      <div class="nav-logo"><div class="v">Crack It</div><h2>Interview Lab</h2></div>
+      <div class="nav-group">How to Practice</div>
+      <a href="#ib-intro">Interview Strategy</a>
+      <div class="nav-group">Round 1 — Core Q&amp;A</div>
+      <a href="#ib-core">Architecture &amp; Waits</a>
+      <a href="#ib-senior">Senior &amp; Fixtures Q&amp;A</a>
+      <div class="nav-group">Round 2 — Spot the Bug</div>
+      <a href="#ib-bugs-1">Bug Hunt: Async &amp; Waits</a>
+      <a href="#ib-bugs-2">Bug Hunt: State &amp; Routes</a>
+      <div class="nav-group">Round 3 — Live Coding</div>
+      <a href="#ib-coding">Live-Coding Blueprints</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#ib-mistakes">⚠ Interview Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#ib-takeaways">Key Takeaways</a>
+      <a href="#ib-cheatsheet">Rapid-Fire Cheatsheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="ib-top">
+        <div class="hero-tags">
+          <span class="hero-tag">Spot the Bug</span>
+          <span class="hero-tag">Live Coding</span>
+          <span class="hero-tag">Senior Q&amp;A</span>
+        </div>
+        <h1>Ultimate Playwright <span>Interview Lab</span></h1>
+        <p>Click any question or buggy code snippet below to reveal the exact industry-standard answer—covering Junior, Mid, and Senior/Lead SDET rounds.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">8</div><div class="stat-l">Spot-the-Bug Labs</div></div>
+          <div class="stat"><div class="stat-n">14+</div><div class="stat-l">Q&amp;A Drills</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="ib-intro">
+        <div class="sec-label">🎯 Game Plan</div>
+        <h2>How Today's Playwright Interviews Work</h2>
+        <p>Think of a Playwright interview like a driving test, not a written trivia exam. Hiring panels test four things in sequence: <strong>(1) Fundamentals &amp; Architecture</strong>, <strong>(2) Debugging Flaky/Broken Code</strong>, <strong>(3) Live-Coding a Real User Flow</strong>, and <strong>(4) CI/Architecture Trade-Offs</strong>. Try answering each expandable card aloud before clicking to reveal the answer.</p>
+      </div>
+
+      <div class="sec" id="ib-core">
+        <div class="sec-label">💬 Round 1A</div>
+        <h2>Core &amp; Architecture Q&amp;A</h2>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Core</span> 1. Why is Playwright faster and less flaky than Selenium WebDriver?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> Selenium sends every command as a separate HTTP request over the W3C WebDriver protocol to a driver binary, which forwards it to the browser. Playwright maintains a <strong>single persistent WebSocket connection</strong> (CDP / custom browser protocol) for bidirectional event streaming, pairs it with <strong>built-in actionability auto-waiting</strong> and retrying web-first assertions, and isolates tests via lightweight <strong>BrowserContexts (~5ms)</strong> instead of launching new browsers.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Core</span> 2. What is the difference between <code>await expect(locator).toHaveText('1')</code> and <code>expect(await locator.textContent()).toBe('1')</code>?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> The first is a <strong>web-first retrying assertion</strong>: Playwright keeps re-reading the DOM until the text becomes <code>'1'</code> or the expect timeout expires. The second reads <code>textContent()</code> <em>once immediately</em> and passes a plain string to Jest/Vitest-style <code>toBe()</code>—if an API response updates the DOM 100ms later, the test flakes.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Core</span> 3. What happens if a locator matches 2 elements when you call <code>.click()</code>?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> Playwright locators run in <strong>strict mode</strong> by default and immediately throw a <code>strict mode violation</code> error listing the matched elements. This prevents silently clicking the wrong button when duplicate UI elements appear. Fix by scoping with <code>.filter({ hasText })</code>, chaining inside a parent container, or explicitly choosing <code>.first()</code>/<code>.nth(i)</code> when appropriate.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Core</span> 4. Why does Playwright discourage <code>page.waitForLoadState('networkidle')</code>?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> <code>networkidle</code> waits for 500ms with zero active network connections. Modern SPAs have analytics beacons, WebSockets, or polling intervals that either prevent <code>networkidle</code> from ever resolving or trigger prematurely before React/Vue finishes rendering. Instead, wait on a visible UI assertion (<code>expect(heading).toBeVisible()</code>) or a specific <code>waitForResponse()</code>.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Core</span> 5. Explain <code>Browser</code> vs <code>BrowserContext</code> vs <code>Page</code>.</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> <code>Browser</code> is the browser process; <code>BrowserContext</code> is an isolated incognito-like session (separate cookies, <code>localStorage</code>, permissions) created in milliseconds; <code>Page</code> is a single tab/popup inside a context. Creating two contexts from one <code>browser</code> lets you test multi-user workflows (e.g., buyer + admin) inside a single test.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Core</span> 6. How does Playwright handle Shadow DOM and iframes?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> Playwright's CSS, role, and text locators <strong>pierce open Shadow DOM automatically</strong> with zero extra code (though XPath does not, and closed shadow roots cannot be accessed externally). For <code>&lt;iframe&gt;</code> elements, use <code>page.frameLocator(selector)</code> (or <code>locator.contentFrame()</code>), which lazily auto-waits without Selenium-style <code>switchTo()</code> state bugs.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="sec" id="ib-senior">
+        <div class="sec-label">💬 Round 1B</div>
+        <h2>Mid &amp; Senior SDET Q&amp;A</h2>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Senior</span> 7. Why should you prefer custom Fixtures over <code>beforeEach</code> / <code>afterEach</code>?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> Fixtures are <strong>lazy</strong> (only execute for tests that request them), <strong>composable</strong> (can depend on each other in a DAG and be combined with <code>mergeTests()</code>), <strong>encapsulated</strong> (setup and teardown live in one function around <code>await use(val)</code>, with teardown guaranteed even on test failure), and support <code>{ scope: 'worker' }</code> for expensive per-worker setup.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Senior</span> 8. What is the <code>request.storageState()</code> gotcha for SPAs using JWTs in <code>localStorage</code> or <code>sessionStorage</code>?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> <code>request.storageState()</code> only captures HTTP cookies set by the server. If a React/Angular app receives a JWT in JSON and stores it in <code>localStorage</code>, you must either run the login in a browser <code>page</code> during setup and call <code>context.storageState()</code>, or write the <code>origins</code> array manually. Note also that <code>storageState</code> does <strong>not</strong> persist <code>sessionStorage</code>—for that, inject it with <code>page.addInitScript()</code>.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Senior</span> 9. How do you keep parallel workers from colliding on shared staging accounts?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> Use a <strong>worker-scoped fixture</strong> keyed by <code>workerInfo.parallelIndex</code> (<code>0 .. workers - 1</code>) so each worker authenticates as a distinct user (e.g., <code>buyer+0@test</code>, <code>buyer+1@test</code>) or dynamically creates/deletes unique entities per test via API seeding.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Senior</span> 10. How does <code>page.clock</code> work and when would you use it?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> Calling <code>await page.clock.install()</code> before <code>goto()</code> replaces browser timers (<code>Date</code>, <code>setTimeout</code>, <code>setInterval</code>) with a controllable virtual clock. Use <code>fastForward()</code> or <code>runFor()</code> to verify countdown expirations, debounced searches, or JWT auto-logout in milliseconds without sleeping.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Senior</span> 11. Why do visual screenshot tests fail in CI when baselines were generated on macOS?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> Font smoothing, anti-aliasing, and scrollbar rendering differ between macOS/Windows and Linux CI runners (plus Playwright suffixes snapshots by OS by default). Always generate and verify visual baselines inside the <strong>official Playwright Docker image matching your exact <code>@playwright/test</code> version</strong>.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Lead</span> 12. How do you cut a 45-minute Playwright suite down to under 5 minutes in CI?</summary>
+          <div class="interview-qa-body">
+            <p><strong>Answer:</strong> (1) Replace UI login with <code>storageState</code> setup project; (2) Replace UI setup/teardown with hybrid API seeding via <code>request</code>; (3) Enable <code>fullyParallel: true</code> and isolate data via <code>parallelIndex</code>; (4) Gate PRs on <code>{ tag: '@smoke' }</code> and shard the full suite across N GitHub runners (<code>--shard=1/4</code>) using the <code>blob</code> reporter + <code>merge-reports</code>; (5) Cache browser binaries or use the Playwright Docker image.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="sec" id="ib-bugs-1">
+        <div class="sec-label">🐛 Round 2A — Spot the Bug</div>
+        <h2>Bug Hunt: Async, Waits &amp; Events</h2>
+        <p>Interviewers love pasting a 6-line Playwright test and asking: <em>"Why does this pass locally 80% of the time and fail in CI?"</em></p>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Bug #1</span> Missing <code>await</code> on web-first <code>expect()</code></summary>
+          <div class="interview-qa-body">
+            <pre><code>test('shows confirmation banner', async ({ page }) => {
+  await page.getByRole('button', { name: 'Submit' }).click();
+  expect(page.getByText('Order Confirmed')).toBeVisible();
+});</code></pre>
+            <p><strong>What goes wrong:</strong> Web-first assertions return a <code>Promise</code>! Without <code>await</code>, the test finishes immediately and reports a <strong>false pass</strong> even if "Order Confirmed" never appears (or leaks an unhandled rejection). Fix: <code>await expect(...).toBeVisible()</code> and enforce <code>playwright/missing-playwright-await</code> via ESLint.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Bug #2</span> Popup / New Tab Race Condition</summary>
+          <div class="interview-qa-body">
+            <pre><code>await page.getByRole('link', { name: 'Terms' }).click();
+const newTab = await context.waitForEvent('page');
+await expect(newTab).toHaveTitle(/Terms/);</code></pre>
+            <p><strong>What goes wrong:</strong> If the browser opens the new tab during <code>click()</code> before <code>waitForEvent('page')</code> starts listening, <code>waitForEvent</code> misses the event and hangs until timeout. Fix: wrap both in <code>Promise.all([context.waitForEvent('page'), link.click()])</code>.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Bug #3</span> Stale Snapshot Assertion (No Retry)</summary>
+          <div class="interview-qa-body">
+            <pre><code>await page.getByRole('button', { name: 'Apply Coupon' }).click();
+const total = await page.getByTestId('cart-total').textContent();
+expect(total).toBe('$80.00');</code></pre>
+            <p><strong>What goes wrong:</strong> <code>textContent()</code> evaluates once before the coupon API responds, capturing <code>'$100.00'</code>. Fix: <code>await expect(page.getByTestId('cart-total')).toHaveText('$80.00')</code>.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Bug #4</span> Native <code>confirm()</code> Dialog Never Accepted</summary>
+          <div class="interview-qa-body">
+            <pre><code>await page.getByRole('button', { name: 'Delete Account' }).click();
+page.on('dialog', d => d.accept());
+await expect(page.getByText('Account deleted')).toBeVisible();</code></pre>
+            <p><strong>What goes wrong:</strong> Playwright automatically <strong>dismisses</strong> dialogs if no listener is registered when the dialog opens, so registering <code>page.on('dialog')</code> after <code>click()</code> is too late and the delete never confirms. Fix: register <code>page.once('dialog', d => d.accept())</code> <em>before</em> <code>click()</code>.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="sec" id="ib-bugs-2">
+        <div class="sec-label">🐛 Round 2B — Spot the Bug</div>
+        <h2>Bug Hunt: Routes, State &amp; Locators</h2>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Bug #5</span> <code>page.route()</code> Registered After Navigation</summary>
+          <div class="interview-qa-body">
+            <pre><code>await page.goto('/products');
+await page.route('**/api/products', r => r.fulfill({ status: 500, body: 'Error' }));
+await expect(page.getByText('Failed to load products')).toBeVisible();</code></pre>
+            <p><strong>What goes wrong:</strong> The <code>/api/products</code> call fired during <code>page.goto('/products')</code> before the route interceptor existed. Fix: always call <code>await page.route(...)</code> <strong>before</strong> <code>page.goto()</code>.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Bug #6</span> Worker-Scoped Fixture Depending on <code>page</code></summary>
+          <div class="interview-qa-body">
+            <pre><code>export const test = base.extend&lt;{}, { authUser: string }&gt;({
+  authUser: [async ({ page }, use) => {
+    await page.goto('/login');
+    await use('user1');
+  }, { scope: 'worker' }],
+});</code></pre>
+            <p><strong>What goes wrong:</strong> Worker-scoped fixtures cannot depend on test-scoped fixtures like <code>page</code> or <code>context</code>—Playwright throws a scope error. Fix: inject <code>{ browser }</code> (which is worker-scoped), create a temporary context/page, close it, then call <code>await use(...)</code>.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Bug #7</span> <code>.or()</code> Strict Mode Surprise</summary>
+          <div class="interview-qa-body">
+            <pre><code>const promoOrClose = page.getByRole('button', { name: 'Apply' })
+  .or(page.getByRole('button', { name: 'Close' }));
+await promoOrClose.click();</code></pre>
+            <p><strong>What goes wrong:</strong> If <em>both</em> "Apply" and "Close" buttons are visible simultaneously, <code>.or()</code> matches 2 elements and fails with a <strong>strict mode violation</strong>! Use <code>.or()</code> for mutually exclusive states, or add <code>.first()</code> if both may coexist.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">Bug #8</span> Dynamic Locator Evaluated Too Early with <code>all()</code></summary>
+          <div class="interview-qa-body">
+            <pre><code>await page.goto('/products');
+const cards = await page.getByTestId('product-card').all();
+expect(cards.length).toBe(10);</code></pre>
+            <p><strong>What goes wrong:</strong> <code>locator.all()</code> does <strong>not</strong> wait for elements to render—if products load via an async fetch, <code>cards</code> is <code>[]</code> and <code>expect(0).toBe(10)</code> fails immediately. Fix: <code>await expect(page.getByTestId('product-card')).toHaveCount(10)</code> first!</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="sec" id="ib-coding">
+        <div class="sec-label">💻 Round 3</div>
+        <h2>Live-Coding Patterns to Memorize</h2>
+
+        <div class="card ph1-card">
+          <div class="card-head"><div class="card-num">1</div><div class="card-title">Paginated Table Search (Loop Until Found or Last Page)</div></div>
+          <div class="card-body">
+            <pre><code>async function findOrderRow(page: Page, orderId: string) {
+  while (true) {
+    const row = page.getByRole('row').filter({ hasText: orderId });
+    if (await row.count() &gt; 0) return row.first();
+
+    const nextBtn = page.getByRole('button', { name: 'Next' });
+    if (await nextBtn.isDisabled()) {
+      throw new Error(`Order ${orderId} not found in any page`);
+    }
+    await nextBtn.click();
+    await expect(page.getByTestId('table-skeleton')).toBeHidden();
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="card ph2-card">
+          <div class="card-head"><div class="card-num">2</div><div class="card-title">Hybrid API Seed + Mock Failure + Traceable Assertions</div></div>
+          <div class="card-body">
+            <pre><code>test('handles payment timeout gracefully after API cart seed', async ({ page, request }) => {
+  await request.post('/api/cart/items', { data: { sku: 'SKU-1', qty: 1 } });
+
+  await page.route('**/api/payments/charge', route => route.abort('timedout'));
+  await page.goto('/checkout');
+  await page.getByRole('button', { name: 'Pay Now' }).click();
+
+  await expect(page.getByRole('alert')).toContainText(/timed out|try again/i);
+});</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="ib-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Common Interview Mistakes</h2>
+        <ul style="list-style-type: none; padding: 0;">
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Saying "Playwright has no waits" or "I use <code>waitForTimeout</code> when tests flake":</strong> Instant red flag for interviewers.
+            <br>✅ <strong>Explain actionability checks + web-first assertions + Trace Viewer</strong> root-cause debugging.
+          </li>
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Jumping into XPath or CSS IDs during live coding:</strong> Looks like a 2015 Selenium habit.
+            <br>✅ <strong>Narrate the locator hierarchy aloud:</strong> start with <code>getByRole</code> / <code>getByLabel</code>, filter with <code>.filter({ hasText })</code>.
+          </li>
+          <li>
+            ❌ <strong>Ignoring cleanup &amp; parallelism when designing a test:</strong> Single shared account fails under <code>fullyParallel</code>.
+            <br>✅ <strong>Mention <code>parallelIndex</code>, API seeding, and post-<code>use()</code> fixture teardown</strong> proactively.
+          </li>
+        </ul>
+      </div>
+
+      <div class="sec" id="ib-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li>Always pair event triggers (new tab, popup, download, filechooser) with <code>Promise.all()</code>.</li>
+          <li>Never omit <code>await</code> on <code>expect(locator)</code>, and avoid snapshot methods like <code>textContent()</code> / <code>all()</code> in assertions.</li>
+          <li>Know the difference between test-scoped and worker-scoped fixtures, and why <code>request.storageState()</code> misses <code>localStorage</code>/<code>sessionStorage</code>.</li>
+          <li>Use the <strong>Mock Interview Simulator</strong> from the Home page to drill timed randomized questions across all 16 topics.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="ib-cheatsheet">
+        <div class="sec-label">⚡ Rapid-Fire Cheatsheet</div>
+        <h2>60-Second Pre-Interview Checklist</h2>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">If Interviewer Asks About...</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Hit These Key Terms</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Why Playwright?</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Persistent WebSocket/CDP, 5ms BrowserContexts, 5 actionability checks, Trace Viewer</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Locators</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>getByRole</code> → <code>getByLabel</code> → <code>getByText</code> → <code>getByTestId</code>; strict mode; auto Shadow DOM</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">iframes / Popups / Files</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>frameLocator()</code>, <code>Promise.all([waitForEvent(...), click()])</code>, <code>setInputFiles()</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Fixtures &amp; Auth</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Lazy DI, teardown after <code>use()</code>, <code>{ scope: 'worker' }</code>, <code>parallelIndex</code>, <code>storageState</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Modern APIs</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>page.clock</code>, <code>toMatchAriaSnapshot</code>, <code>expect.poll</code>/<code>toPass</code>, <code>@axe-core/playwright</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">CI at Scale</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>{ tag: '@smoke' }</code>, <code>--shard</code> + <code>blob</code> + <code>merge-reports</code>, <code>forbidOnly</code>, Docker parity</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>

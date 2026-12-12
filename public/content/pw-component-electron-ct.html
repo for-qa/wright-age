@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Component Testing, Electron &amp; Multi-Language Bindings — Playwright Learning Path</title>
+  <meta name="description" content="Playwright Component Testing, Electron desktop automation, browser permissions/geolocation/locale emulation, and TypeScript vs Python/Java/C# translations." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">CT, Electron &amp; Bindings</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-component-electron-ct">
+      <div class="nav-logo"><div class="v">Zero Blind Spots</div><h2>CT &amp; Beyond</h2></div>
+      <div class="nav-group">Targets</div>
+      <a href="#ct-intro">Beyond Standard Web E2E</a>
+      <a href="#ct-component">Component Testing (CT)</a>
+      <a href="#ct-electron">Electron Desktop Apps</a>
+      <div class="nav-group">Environment Emulation</div>
+      <a href="#ct-emulation">Permissions, Geo, Locale &amp; Media</a>
+      <div class="nav-group">Polyglot Playwright</div>
+      <a href="#ct-multilang">TS vs Python vs Java vs C#</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#ct-mistakes">⚠ Common Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#ct-takeaways">Key Takeaways</a>
+      <a href="#ct-cheatsheet">Cheatsheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="ct-top">
+        <div class="hero-tags">
+          <span class="hero-tag">Component Testing</span>
+          <span class="hero-tag">Electron</span>
+          <span class="hero-tag">Python / Java / C#</span>
+        </div>
+        <h1>Component Testing, <span>Electron &amp; Bindings</span></h1>
+        <p>Don't get blindsided when an interviewer asks about Playwright Component Testing, Electron desktop apps, geolocation/permissions, or how Playwright looks in Python or C#.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">4</div><div class="stat-l">Official Languages</div></div>
+          <div class="stat"><div class="stat-n">Real</div><div class="stat-l">Browser Rendering</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="ct-intro">
+        <div class="sec-label">🎯 Why It Matters</div>
+        <h2>Playwright Is More Than Web E2E</h2>
+        <p>Think of Playwright as a Swiss Army engine: the same browser automation core powers <strong>isolated UI Component Testing</strong>, <strong>Electron desktop apps</strong> (like VS Code, Slack, Figma desktop), <strong>browser environment emulation</strong>, and official SDKs in <strong>TypeScript, Python, Java, and .NET/C#</strong>.</p>
+      </div>
+
+      <div class="sec" id="ct-component">
+        <div class="sec-label">🧩 Component Testing</div>
+        <h2>Playwright Component Testing (CT) vs. jsdom</h2>
+        <p>Vitest + jsdom simulates a fake browser in Node—CSS layout, real focus, IntersectionObserver, and fonts are absent. Playwright CT (<code>@playwright/experimental-ct-react</code> / Vue / Svelte) mounts a single component inside a <strong>real browser</strong>:</p>
+        <pre><code>// PriceSlider.spec.tsx
+import { test, expect } from '@playwright/experimental-ct-react';
+import { PriceSlider } from './PriceSlider';
+
+test('emits updated range when dragged', async ({ mount }) => {
+  let latestMax = 0;
+  const component = await mount(
+    &lt;PriceSlider min={0} max={500} onChange={(val) =&gt; { latestMax = val; }} /&gt;
+  );
+
+  await expect(component.getByRole('slider')).toBeVisible();
+  await component.getByRole('slider').fill('250');
+  expect(latestMax).toBe(250);
+});</code></pre>
+        <div class="note note-info">
+          <span class="note-i">i</span>
+          <p><strong>Interview Tradeoff:</strong> Playwright CT is slower than Vitest/jsdom per test, so reserve it for layout-sensitive widgets (drag-and-drop, date pickers, canvas, responsive CSS) while keeping pure logic in Vitest.</p>
+        </div>
+      </div>
+
+      <div class="sec" id="ct-electron">
+        <div class="sec-label">🖥️ Desktop Apps</div>
+        <h2>Testing Electron Apps with <code>_electron</code></h2>
+        <p>Because Electron bundles Chromium + Node.js, Playwright can launch and drive desktop apps natively:</p>
+        <pre><code>import { test, expect, _electron as electron } from '@playwright/test';
+
+test('opens desktop window and updates app title', async () => {
+  const electronApp = await electron.launch({ args: ['main.js'] });
+
+  // Access Electron main process directly
+  const isPackaged = await electronApp.evaluate(({ app }) => app.isPackaged);
+  expect(isPackaged).toBe(false);
+
+  // Get first BrowserWindow as a normal Playwright Page!
+  const window = await electronApp.firstWindow();
+  await expect(window.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+
+  await electronApp.close();
+});</code></pre>
+      </div>
+
+      <div class="sec" id="ct-emulation">
+        <div class="sec-label">🌍 Environment</div>
+        <h2>Permissions, Geolocation, Clipboard, Locale &amp; Media</h2>
+        <p>Testing "Near Me" store locators, copy-to-clipboard buttons, dark mode, or timezone-sensitive checkout dates requires context-level emulation:</p>
+        <pre><code>// playwright.config.ts or test.use(...)
+test.use({
+  locale: 'de-DE',
+  timezoneId: 'Europe/Berlin',
+  colorScheme: 'dark',
+  reducedMotion: 'reduce',
+  geolocation: { latitude: 52.52, longitude: 13.405 },
+  permissions: ['geolocation', 'clipboard-read', 'clipboard-write'],
+});
+
+test('verifies copied coupon code and store distance', async ({ page, context }) => {
+  await page.goto('/stores');
+  await expect(page.getByText('Berlin Mitte')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Copy Promo' }).click();
+  const clipText = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clipText).toBe('BERLIN20');
+
+  // Override permissions dynamically mid-test
+  await context.clearPermissions();
+});</code></pre>
+      </div>
+
+      <div class="sec" id="ct-multilang">
+        <div class="sec-label">🌐 Cross-Language</div>
+        <h2>TypeScript vs Python vs Java vs C#</h2>
+        <p>Even if you interview for a Python or C# shop, Playwright's mental model is identical—only naming style and runner fixtures differ:</p>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Concept</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">TypeScript (<code>@playwright/test</code>)</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Python (<code>pytest-playwright</code>)</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">C# / Java</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Role locator</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>page.getByRole('button', { name: 'Pay' })</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>page.get_by_role("button", name="Pay")</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>GetByRole(AriaRole.Button, new() { Name = "Pay" })</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Web-first assert</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>await expect(loc).toBeVisible()</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>expect(loc).to_be_visible()</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>Expect(loc).ToBeVisibleAsync()</code> / <code>assertThat(loc).isVisible()</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Test runner</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Built-in Playwright Test + <code>base.extend</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>pytest</code> fixtures</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">NUnit / xUnit / JUnit 5</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="ct-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Common Mistakes</h2>
+        <ul style="list-style-type: none; padding: 0;">
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Calling <code>navigator.clipboard.readText()</code> without granting clipboard permissions:</strong> Fails in headless Chromium.
+            <br>✅ <strong>Grant <code>permissions: ['clipboard-read', 'clipboard-write']</code></strong> in config or <code>context.grantPermissions()</code>.
+          </li>
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Using Playwright CT for simple utility/business-math functions:</strong> Adds browser boot overhead unnecessarily.
+            <br>✅ <strong>Keep logic in Vitest; use CT for complex browser-rendered UI components.</strong>
+          </li>
+          <li>
+            ❌ <strong>Assuming Playwright Python ships an identical Node test runner:</strong> Python uses <code>pytest-playwright</code>, not <code>@playwright/test</code>.
+            <br>✅ <strong>Note the runner difference</strong> while highlighting that locators, auto-wait, and Trace Viewer are identical across languages.
+          </li>
+        </ul>
+      </div>
+
+      <div class="sec" id="ct-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li>Playwright CT tests isolated components in a real browser; reserve it for layout/DOM-heavy widgets.</li>
+          <li><code>_electron.launch()</code> exposes Electron main-process evaluation and window <code>Page</code> instances.</li>
+          <li>Emulate locale, timezone, geolocation, permissions, dark mode, and reduced motion per context or project.</li>
+          <li>Playwright supports TS/JS, Python, Java, and C# with identical core engine semantics.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="ct-cheatsheet">
+        <div class="sec-label">📋 Reference</div>
+        <h2>Cheatsheet</h2>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Feature</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">API</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Mount React component</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>await mount(&lt;Component /&gt;)</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Launch Electron app</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>await _electron.launch({ args: ['main.js'] })</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Grant geo/clipboard</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>permissions: ['geolocation', 'clipboard-read']</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Emulate dark &amp; reduced motion</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>colorScheme: 'dark', reducedMotion: 'reduce'</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>

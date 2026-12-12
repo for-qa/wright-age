@@ -255,8 +255,12 @@ expect: {
 // Snapshots are per-platform by default:
 // product-page-chromium-linux.png vs product-page-chromium-darwin.png
 
-// Docker: mcr.microsoft.com/playwright:v1.40.0-jammy
-docker run --rm -v $(pwd):/app -w /app mcr.microsoft.com/playwright:v1.40.0-jammy npx playwright test</code></pre>
+// Docker: MUST match your installed @playwright/test version (e.g. v1.60.0-noble)
+docker run --rm -v $(pwd):/app -w /app mcr.microsoft.com/playwright:v1.60.0-noble npx playwright test --update-snapshots</code></pre>
+        <div class="note note-tip">
+          <span class="note-i">✓</span>
+          <p><strong>Modern Alternative — Aria Snapshots:</strong> When pixel diffs are too noisy across environments, <code>await expect(page.getByRole('main')).toMatchAriaSnapshot()</code> verifies the semantic accessibility tree structure without OS font-rendering flakes.</p>
+        </div>
       </div>
 
       <div class="sec" id="vis-mistakes">

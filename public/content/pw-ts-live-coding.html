@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TypeScript Async &amp; Live-Coding Drills — Playwright Learning Path</title>
+  <meta name="description" content="TypeScript async/await traps in Playwright live coding: Array.map vs for..of, Promise.all vs allSettled, sort order verification, infinite scroll, and autocomplete patterns." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">TS Live Coding</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-ts-live-coding">
+      <div class="nav-logo"><div class="v">Live Coding</div><h2>TS + Async</h2></div>
+      <div class="nav-group">Async Traps</div>
+      <a href="#ts-intro">Why Live Coding Trips People</a>
+      <a href="#ts-foreach-trap">forEach / map Async Trap</a>
+      <a href="#ts-promise-combinators">Promise.all vs allSettled vs race</a>
+      <div class="nav-group">Classic Coding Prompts</div>
+      <a href="#ts-sort-check">Prompt 1: Verify Sort Order</a>
+      <a href="#ts-infinite-scroll">Prompt 2: Infinite Scroll</a>
+      <a href="#ts-autocomplete">Prompt 3: Debounced Autocomplete</a>
+      <a href="#ts-all-links">Prompt 4: Check All Broken Links</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#ts-mistakes">⚠ Common Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#ts-takeaways">Key Takeaways</a>
+      <a href="#ts-cheatsheet">Cheatsheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="ts-top">
+        <div class="hero-tags">
+          <span class="hero-tag">Async / Await</span>
+          <span class="hero-tag">Live Coding</span>
+          <span class="hero-tag">TypeScript</span>
+        </div>
+        <h1>TypeScript Async <span>&amp; Live-Coding Drills</span></h1>
+        <p>Many candidates know Playwright APIs conceptually—then fail the 30-minute live-coding screen on JavaScript's <code>forEach</code> async bug, sort parsing, or infinite scroll loops.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">4</div><div class="stat-l">Classic Live Prompts</div></div>
+          <div class="stat"><div class="stat-n">100%</div><div class="stat-l">Type-Safe Patterns</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="ts-intro">
+        <div class="sec-label">🎯 Reality Check</div>
+        <h2>Playwright Live Coding = Browser + TypeScript Async</h2>
+        <p>In live coding, interviewers evaluate two things at once: do you follow Playwright best practices (semantic locators, web-first assertions), AND do you truly understand JavaScript's event loop, Promises, and TypeScript types?</p>
+      </div>
+
+      <div class="sec" id="ts-foreach-trap">
+        <div class="sec-label">💣 Trap #1</div>
+        <h2>The <code>Array.forEach(async ...)</code> &amp; <code>map</code> Trap</h2>
+        <p>If you write <code>items.forEach(async (item) =&gt; { await item.click(); })</code>, <code>forEach</code> <strong>ignores returned Promises</strong>! Your test finishes before the clicks even happen.</p>
+        <pre><code>const cards = await page.getByTestId('cart-item').all();
+
+// ❌ BUG — forEach does NOT await async callbacks!
+cards.forEach(async (card) => {
+  await expect(card).toBeVisible(); // Runs after test exits!
+});
+
+// ✅ FIX 1: Sequential loop (use for..of when order or UI state matters)
+for (const card of cards) {
+  await expect(card).toBeVisible();
+}
+
+// ✅ FIX 2: Parallel read-only extraction (Promise.all + map)
+const titles = await Promise.all(
+  cards.map((card) => card.getByRole('heading').textContent())
+);</code></pre>
+      </div>
+
+      <div class="sec" id="ts-promise-combinators">
+        <div class="sec-label">⚙️ Concurrency</div>
+        <h2><code>Promise.all</code> vs <code>allSettled</code> vs <code>race</code></h2>
+        <ul>
+          <li><strong><code>Promise.all([waitForEvent, click])</code>:</strong> Rejects immediately if either fails—ideal for paired trigger + event.</li>
+          <li><strong><code>Promise.allSettled([...])</code>:</strong> Waits for every promise to finish and reports each status—ideal for checking 20 product links without stopping on the first 404.</li>
+          <li><strong><code>Promise.race([...])</code>:</strong> Settles with whichever finishes first—great for racing two valid outcomes (e.g., success toast vs validation error), though <code>locA.or(locB)</code> is cleaner for locators.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="ts-sort-check">
+        <div class="sec-label">💻 Live Prompt #1</div>
+        <h2>Verify Product Prices Are Sorted Low → High</h2>
+        <p>A super common e-commerce coding question: select "Price: Low to High", wait for the list to update, strip currency symbols, and assert ascending numeric order.</p>
+        <pre><code>test('sorts products by price low to high', async ({ page }) => {
+  await page.goto('/products');
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/products') && r.ok()),
+    page.getByRole('combobox', { name: 'Sort by' }).selectOption('price-asc'),
+  ]);
+
+  const priceTexts = await page.getByTestId('product-price').allTextContents();
+  const prices = priceTexts.map((t) => Number.parseFloat(t.replace(/[^0-9.]/g, '')));
+
+  expect(prices.length).toBeGreaterThan(1);
+  const sorted = [...prices].sort((a, b) => a - b);
+  expect(prices).toEqual(sorted);
+});</code></pre>
+      </div>
+
+      <div class="sec" id="ts-infinite-scroll">
+        <div class="sec-label">💻 Live Prompt #2</div>
+        <h2>Infinite Scroll Until Target Item Appears</h2>
+        <pre><code>async function scrollUntilVisible(page: Page, targetText: string, maxScrolls = 10) {
+  const target = page.getByTestId('product-card').filter({ hasText: targetText });
+
+  for (let i = 0; i &lt; maxScrolls; i++) {
+    if (await target.count() &gt; 0) {
+      await target.first().scrollIntoViewIfNeeded();
+      await expect(target.first()).toBeVisible();
+      return target.first();
+    }
+    const previousCount = await page.getByTestId('product-card').count();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    // Wait until new items append (or break if end reached)
+    await expect.poll(() => page.getByTestId('product-card').count(), { timeout: 5000 })
+      .toBeGreaterThan(previousCount);
+  }
+  throw new Error(`Item "${targetText}" not found after ${maxScrolls} scrolls`);
+}</code></pre>
+      </div>
+
+      <div class="sec" id="ts-autocomplete">
+        <div class="sec-label">💻 Live Prompt #3</div>
+        <h2>Dynamic Autocomplete / Typeahead Dropdown</h2>
+        <pre><code>const searchBox = page.getByRole('combobox', { name: 'Search' });
+await searchBox.pressSequentially('headph', { delay: 50 });
+
+const option = page.getByRole('option', { name: /Wireless Headphones/i });
+await expect(option).toBeVisible();
+await option.click();
+await expect(page).toHaveURL(/wireless-headphones/);</code></pre>
+      </div>
+
+      <div class="sec" id="ts-all-links">
+        <div class="sec-label">💻 Live Prompt #4</div>
+        <h2>Verify All Footer Links Return HTTP &lt; 400 (Via API, Not Slow Tabs)</h2>
+        <pre><code>test('footer navigation links are healthy', async ({ page, request }) => {
+  await page.goto('/');
+  const hrefs = await page.getByRole('contentinfo').getByRole('link').evaluateAll(
+    (links) => links.map((a) => (a as HTMLAnchorElement).href).filter((h) => h.startsWith('http'))
+  );
+
+  const results = await Promise.allSettled(
+    hrefs.map(async (url) => {
+      const res = await request.get(url);
+      expect(res.status(), `Broken link: ${url}`).toBeLessThan(400);
+    })
+  );
+  const failures = results.filter((r) => r.status === 'rejected');
+  expect(failures).toEqual([]);
+});</code></pre>
+      </div>
+
+      <div class="sec" id="ts-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Common Mistakes</h2>
+        <ul style="list-style-type: none; padding: 0;">
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Sorting prices as strings (<code>['$9.99', '$10.00'].sort()</code>):</strong> Lexicographical sort puts <code>"$10.00"</code> before <code>"$9.99"</code>!
+            <br>✅ <strong>Parse to numbers</strong> and pass <code>(a, b) =&gt; a - b</code> comparator.
+          </li>
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Using <code>fill()</code> on debounced keystroke autocomplete that requires key events:</strong> May skip intermediate key handlers.
+            <br>✅ <strong>Use <code>pressSequentially()</code></strong> when testing real user typing cadence.
+          </li>
+          <li>
+            ❌ <strong>Using <code>forEach(async ...)</code>:</strong> Silently drops Promises and finishes tests prematurely.
+            <br>✅ <strong>Use <code>for..of</code></strong> for sequential UI steps or <code>Promise.all(arr.map(...))</code> for concurrent reads.
+          </li>
+        </ul>
+      </div>
+
+      <div class="sec" id="ts-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li>Never use <code>forEach</code> with <code>async/await</code>—use <code>for..of</code> or <code>Promise.all(map)</code>.</li>
+          <li>Always use numeric comparators <code>(a, b) =&gt; a - b</code> when verifying sorted prices or metrics.</li>
+          <li>Combine <code>page.evaluateAll()</code> + <code>request.get()</code> + <code>Promise.allSettled()</code> for ultra-fast link audits.</li>
+          <li>Use <code>pressSequentially()</code> for autocomplete inputs that depend on per-character key events.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="ts-cheatsheet">
+        <div class="sec-label">📋 Reference</div>
+        <h2>Cheatsheet</h2>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Task</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Idiomatic TS Pattern</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Loop over locators safely</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>for (const item of await loc.all()) { ... }</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Extract all prices</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>await loc.allTextContents()</code> + <code>parseFloat</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Check all links fast</td><td style="padding:0.5rem; border-bottom: 2px solid var(--border);"><code>Promise.allSettled(urls.map(u =&gt; request.get(u)))</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Type like a human</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>await loc.pressSequentially('text', { delay: 50 })</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>

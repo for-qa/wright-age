@@ -101,8 +101,9 @@ jobs:
           <div class="card-head"><div class="card-num">🐳</div><div class="card-title">Official Docker image</div></div>
           <div class="card-body">
             <pre><code>container:
-  image: mcr.microsoft.com/playwright:v1.40.0-jammy
-# Browsers pre-installed — skip playwright install step</code></pre>
+  image: mcr.microsoft.com/playwright:v1.60.0-noble
+# Browsers pre-installed — skip playwright install step
+# Rule: Docker image version MUST match @playwright/test in package.json</code></pre>
           </div>
         </div>
       </div>
@@ -198,9 +199,14 @@ export default defineConfig({
       <div class="sec" id="ci-tags">
         <div class="sec-label">🏷️ Real-Life Example</div>
         <h2>Test Tagging</h2>
-        <pre><code>test('@smoke checkout completes', async ({ page }) => { /* all browsers */ });
-test('@mobile sticky CTA', async ({ page }) => { /* mobile project */ });
-test('can apply promo code', async ({ page }) => { /* chromium default */ });
+        <p>Playwright supports native <code>{ tag }</code> metadata on tests and <code>describe</code> blocks (recommended in modern Playwright) as well as <code>@tag</code> prefixes in titles:</p>
+        <pre><code>// Modern native tag metadata (Playwright 1.42+)
+test('checkout completes', { tag: '@smoke' }, async ({ page }) => { /* all browsers */ });
+test('sticky CTA works', { tag: ['@mobile', '@regression'] }, async ({ page }) => { /* mobile */ });
+
+test.describe('Checkout Suite', { tag: '@checkout' }, () => {
+  test('applies promo code', async ({ page }) => { /* inherits @checkout */ });
+});
 
 # CLI
 npx playwright test --grep @smoke
@@ -295,13 +301,13 @@ npx playwright test --reporter=markdown >> $GITHUB_STEP_SUMMARY</code></pre>
       </div>
 
       <div class="sec" id="ci-complete">
-        <div class="sec-label">🎓 Congratulations</div>
-        <h2>Course Complete</h2>
-        <p>You've learned the full Playwright e-commerce testing path:</p>
+        <div class="sec-label">🚀 Next Phase</div>
+        <h2>Ready for Senior &amp; Interview Topics</h2>
+        <p>You've mastered the core E2E workflow (Topics 1–10):</p>
         <ol>
           <li>Why Playwright beats Selenium</li>
           <li>Setup &amp; first test</li>
-          <li>Locator strategies</li>
+          <li>Locator strategies &amp; strict mode</li>
           <li>Auto-wait &amp; web-first assertions</li>
           <li>Page Object Model</li>
           <li>API testing &amp; hybrid workflows</li>
@@ -310,7 +316,10 @@ npx playwright test --reporter=markdown >> $GITHUB_STEP_SUMMARY</code></pre>
           <li>Debugging with Trace Viewer</li>
           <li>CI/CD &amp; parallel execution</li>
         </ol>
-        <p>You're ready to build a <strong>world-class e-commerce test automation suite</strong>. Happy testing!</p>
+        <div class="note note-info">
+          <span class="note-i">i</span>
+          <p><strong>Next lessons (Topics 11–16):</strong> Level up for Senior SDET and live-coding interviews — BrowserContexts &amp; Strict Mode, iframes/Shadow DOM/Files, Custom &amp; Worker Fixtures, Modern Playwright (<code>page.clock</code>, Aria Snapshots, Accessibility), Framework Design, and the Ultimate Interview Q&amp;A &amp; Bug-Hunt Bank.</p>
+        </div>
       </div>
 
       <div class="sec" id="ci-cheatsheet">
@@ -330,7 +339,7 @@ npx playwright test --reporter=markdown >> $GITHUB_STEP_SUMMARY</code></pre>
             <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">CI blob reporter</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>reporter: [['blob'], ['github']]</code></td></tr>
             <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Serial dependent tests</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>test.describe.configure({ mode: 'serial' })</code></td></tr>
             <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Block test.only in CI</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>forbidOnly: !!process.env.CI</code></td></tr>
-            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Docker CI image</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>mcr.microsoft.com/playwright:v1.40.0-jammy</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Docker CI image</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>mcr.microsoft.com/playwright:v1.60.0-noble</code> (match package version)</td></tr>
           </tbody>
         </table>
       </div>

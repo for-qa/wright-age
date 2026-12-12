@@ -189,6 +189,10 @@ projects: [
     use: { storageState: 'playwright/.auth/user.json' },
   },
 ]</code></pre>
+        <div class="note note-warn">
+          <span class="note-i">⚠</span>
+          <p><strong>Interview Gotcha — Cookies vs. <code>localStorage</code> / <code>sessionStorage</code>:</strong> <code>request.storageState()</code> only saves <strong>HTTP cookies</strong> returned by the API. If your SPA stores a JWT in <code>localStorage</code> after login, log in once via <code>page</code> in the setup project and call <code>await page.context().storageState({ path: authFile })</code> (or inject the token via <code>addInitScript</code> for <code>sessionStorage</code>, which <code>storageState</code> does not persist).</p>
+        </div>
       </div>
 
       <div class="sec" id="api-auth-fixture">

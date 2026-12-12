@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>iframes, Shadow DOM, Files &amp; Dialogs — Playwright Learning Path</title>
+  <meta name="description" content="Playwright frameLocator for Stripe/nested iframes, automatic Shadow DOM piercing, file uploads & downloads, alert/confirm dialogs, drag-and-drop, and evaluate()." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">DOM Edge Cases</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-dom-edge-cases">
+      <div class="nav-logo"><div class="v">Edge Cases</div><h2>DOM &amp; I/O</h2></div>
+      <div class="nav-group">Embedded DOM</div>
+      <a href="#dom-intro">Beyond Simple Pages</a>
+      <a href="#dom-iframes">iframes &amp; frameLocator</a>
+      <a href="#dom-shadow">Shadow DOM Piercing</a>
+      <div class="nav-group">Files &amp; Dialogs</div>
+      <a href="#dom-uploads">File Uploads</a>
+      <a href="#dom-downloads">File Downloads</a>
+      <a href="#dom-dialogs">Alerts, Confirms &amp; Prompts</a>
+      <div class="nav-group">Complex Interactions</div>
+      <a href="#dom-drag-keys">Drag &amp; Drop / Keyboard</a>
+      <a href="#dom-tables">Dynamic Tables &amp; Evaluate</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#dom-mistakes">⚠ Common Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#dom-takeaways">Key Takeaways</a>
+      <a href="#dom-cheatsheet">Cheatsheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="dom-top">
+        <div class="hero-tags">
+          <span class="hero-tag">frameLocator</span>
+          <span class="hero-tag">Shadow DOM</span>
+          <span class="hero-tag">Files &amp; Dialogs</span>
+        </div>
+        <h1>iframes, Shadow DOM, <span>Files &amp; Dialogs</span></h1>
+        <p>Live-coding interviews love testing whether you know how Playwright handles payment iframes, web components, CSV exports, file uploads, and native browser dialogs.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">5</div><div class="stat-l">Classic Edge Cases</div></div>
+          <div class="stat"><div class="stat-n">0</div><div class="stat-l">Manual SwitchTo()</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="dom-intro">
+        <div class="sec-label">🎯 What is it?</div>
+        <h2>Real Apps Have Embedded Worlds</h2>
+        <p>Think of an e-commerce checkout page as a storefront with locked display cases (<strong>iframes</strong> for Stripe card inputs), modular shelving (<strong>Shadow DOM</strong> web components), a receipt printer (<strong>downloads</strong>), and a security chime (<strong>native dialogs</strong>). In Selenium you constantly called <code>driver.switchTo().frame()</code> and switched back. Playwright handles these cleanly via scoped locators and events.</p>
+      </div>
+
+      <div class="sec" id="dom-iframes">
+        <div class="sec-label">💳 Live Coding #1</div>
+        <h2>Working with iframes (<code>frameLocator</code>)</h2>
+        <p>Payment processors like Stripe and Adyen embed card fields inside an <code>&lt;iframe&gt;</code> so your app never touches raw card numbers. Use <code>page.frameLocator()</code> — it lazily auto-waits for the iframe and any element inside it without switching global state.</p>
+        <pre><code>test('fills Stripe payment iframe cleanly', async ({ page }) => {
+  await page.goto('/checkout');
+
+  // Target the iframe by title, name, or selector
+  const cardFrame = page.frameLocator('iframe[title="Secure card payment input frame"]');
+
+  await cardFrame.getByPlaceholder('Card number').fill('4242424242424242');
+  await cardFrame.getByPlaceholder('MM / YY').fill('12/28');
+  await cardFrame.getByPlaceholder('CVC').fill('424');
+
+  // Click button on the main page immediately — NO switchTo().defaultContent() needed!
+  await page.getByRole('button', { name: 'Pay $99.00' }).click();
+});</code></pre>
+        <div class="card ph2-card">
+          <div class="card-head"><div class="card-num">2</div><div class="card-title">Nested iframes &amp; contentFrame()</div></div>
+          <div class="card-body">
+            <pre><code>// Chain frameLocators for nested iframes (e.g., 3DS challenge inside payment iframe)
+const innerFrame = page
+  .frameLocator('#checkout-frame')
+  .frameLocator('iframe[name="3ds-challenge"]');
+
+await innerFrame.getByRole('button', { name: 'Complete Authentication' }).click();
+
+// Or convert an existing Locator into a FrameLocator (Playwright 1.43+)
+const dynamicFrame = page.getByTestId('payment-widget').contentFrame();
+await dynamicFrame.getByLabel('ZIP').fill('94102');</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="dom-shadow">
+        <div class="sec-label">🌑 Interview Favorite</div>
+        <h2>Shadow DOM Piercing</h2>
+        <p>Modern design systems (Lit, Shoelace, FAST, Salesforce LWC) wrap markup inside Shadow DOM roots. Unlike Selenium/Cypress where you must manually traverse <code>.shadowRoot</code>, <strong>Playwright CSS and semantic locators automatically pierce open Shadow DOM</strong>!</p>
+        <pre><code>&lt;!-- Custom web component with open Shadow DOM --&gt;
+&lt;buy-widget&gt;
+  #shadow-root (open)
+    &lt;button&gt;Quick Buy&lt;/button&gt;
+&lt;/buy-widget&gt;
+
+// Playwright finds it directly — zero extra syntax!
+await page.getByRole('button', { name: 'Quick Buy' }).click();
+await page.locator('buy-widget button').click();</code></pre>
+        <div class="note note-warn">
+          <span class="note-i">⚠</span>
+          <p><strong>Interview Nuance — Open vs. Closed Shadow DOM &amp; XPath:</strong> Playwright pierces <strong>open</strong> Shadow DOM automatically for CSS and role/text locators. However, <strong>XPath does NOT pierce Shadow DOM</strong>, and <strong>closed</strong> shadow roots (<code>mode: 'closed'</code>) cannot be queried from outside unless exposed by the app.</p>
+        </div>
+      </div>
+
+      <div class="sec" id="dom-uploads">
+        <div class="sec-label">📤 Files</div>
+        <h2>File Uploads (<code>setInputFiles</code> vs <code>filechooser</code>)</h2>
+        <p>Uploading a product image, avatar, or bulk CSV is a standard automation task:</p>
+        <pre><code>// Case 1: Standard &lt;input type="file"&gt; (even if visually hidden with CSS)
+await page.getByLabel('Upload Product Photo').setInputFiles('tests/fixtures/shoe.png');
+
+// Multiple files
+await page.getByLabel('Gallery Images').setInputFiles([
+  'tests/fixtures/front.png',
+  'tests/fixtures/side.png',
+]);
+
+// Upload an in-memory buffer (no disk file needed!)
+await page.getByLabel('Import CSV').setInputFiles({
+  name: 'inventory.csv',
+  mimeType: 'text/csv',
+  buffer: Buffer.from('sku,qty\nSKU-1,50\n'),
+});
+
+// Case 2: Dynamic JS-created file input (use filechooser event + Promise.all)
+const [fileChooser] = await Promise.all([
+  page.waitForEvent('filechooser'),
+  page.getByRole('button', { name: 'Select File' }).click(),
+]);
+await fileChooser.setFiles('tests/fixtures/invoice.pdf');</code></pre>
+      </div>
+
+      <div class="sec" id="dom-downloads">
+        <div class="sec-label">📥 Files</div>
+        <h2>File Downloads &amp; Content Verification</h2>
+        <p>Never rely on OS "Downloads" folders or hardcoded sleeps. Capture the <code>download</code> event cleanly with <code>Promise.all</code>:</p>
+        <pre><code>import fs from 'node:fs/promises';
+
+test('exports orders CSV with expected rows', async ({ page }) => {
+  await page.goto('/admin/orders');
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export CSV' }).click(),
+  ]);
+
+  expect(download.suggestedFilename()).toMatch(/^orders-\d+\.csv$/);
+
+  // Read temporary downloaded file and verify contents
+  const filePath = await download.path();
+  const csvContent = await fs.readFile(filePath!, 'utf-8');
+  expect(csvContent).toContain('ORD-101,paid,99.00');
+});</code></pre>
+      </div>
+
+      <div class="sec" id="dom-dialogs">
+        <div class="sec-label">🔔 Browser Native</div>
+        <h2>Handling <code>alert()</code>, <code>confirm()</code> &amp; <code>prompt()</code></h2>
+        <p>Playwright <strong>automatically dismisses</strong> native JS dialogs by default so tests never hang. If you want to click "OK" on a <code>confirm()</code> or enter text into a <code>prompt()</code>, register a listener <strong>before</strong> the triggering action:</p>
+        <pre><code>test('confirms item deletion via native dialog', async ({ page }) => {
+  await page.goto('/cart');
+
+  // Register once for a single dialog (or page.on for multiple)
+  page.once('dialog', async (dialog) => {
+    expect(dialog.type()).toBe('confirm');
+    expect(dialog.message()).toContain('Remove all items?');
+    await dialog.accept(); // Use dialog.accept('text') for prompt(), or dialog.dismiss()
+  });
+
+  await page.getByRole('button', { name: 'Clear Cart' }).click();
+  await expect(page.getByText('Your cart is empty')).toBeVisible();
+});</code></pre>
+        <div class="note note-warn">
+          <span class="note-i">⚠</span>
+          <p><strong>Deadlock Trap:</strong> Never <code>await</code> something inside <code>dialog</code> that pauses execution without calling <code>dialog.accept()</code> or <code>dialog.dismiss()</code>—a native JS dialog freezes the page's main thread until resolved!</p>
+        </div>
+      </div>
+
+      <div class="sec" id="dom-drag-keys">
+        <div class="sec-label">🖱️ Interactions</div>
+        <h2>Drag &amp; Drop, Hover &amp; Keyboard Shortcuts</h2>
+        <pre><code>// Drag and drop (high-level)
+await page.getByTestId('cart-item-1').dragTo(page.getByTestId('wishlist-dropzone'));
+
+// Manual drag (when HTML5/custom pointer events need intermediate steps)
+await source.hover();
+await page.mouse.down();
+await target.hover();
+await page.mouse.up();
+
+// Keyboard shortcuts (OS-agnostic modifier: ControlOrMeta)
+await page.getByPlaceholder('Search').press('Enter');
+await page.keyboard.press('ControlOrMeta+k'); // Opens command palette on Windows/Linux &amp; macOS</code></pre>
+      </div>
+
+      <div class="sec" id="dom-tables">
+        <div class="sec-label">📊 Live Coding #2</div>
+        <h2>Dynamic Web Tables &amp; Safe <code>evaluate()</code></h2>
+        <p>A super common live-coding task: *"Find the row for product X in a dynamic table and verify or click its action button."* Always filter rows declaratively rather than looping with fragile row indices.</p>
+        <pre><code>// Find row containing "Wireless Mouse" AND status "Shipped", then click "Track"
+const targetRow = page.getByRole('row')
+  .filter({ hasText: 'Wireless Mouse' })
+  .filter({ hasText: 'Shipped' });
+
+await targetRow.getByRole('button', { name: 'Track' }).click();
+
+// Running browser-side JS safely with arguments (avoid hardcoding values in string)
+const scrollHeight = await page.getByTestId('feed').evaluate((el, offset) => {
+  el.scrollTop += offset;
+  return el.scrollHeight;
+}, 500);</code></pre>
+      </div>
+
+      <div class="sec" id="dom-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Common Mistakes</h2>
+        <ul style="list-style-type: none; padding: 0;">
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Using <code>page.frame({ url })</code> too early:</strong> Returns <code>null</code> if the iframe hasn't loaded yet.
+            <br>✅ <strong>Use <code>page.frameLocator(...)</code></strong> — it auto-waits and retries just like regular locators.
+          </li>
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Registering <code>page.on('dialog')</code> after clicking:</strong> Playwright already auto-dismissed the dialog!
+            <br>✅ <strong>Attach <code>page.once('dialog', ...)</code> before</strong> the action that opens the dialog.
+          </li>
+          <li>
+            ❌ <strong>Using XPath inside Shadow DOM components:</strong> Fails to cross shadow boundaries.
+            <br>✅ <strong>Use <code>getByRole</code> / <code>getByText</code> / CSS locators</strong>, which pierce open Shadow DOM automatically.
+          </li>
+        </ul>
+      </div>
+
+      <div class="sec" id="dom-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li><code>frameLocator()</code> handles Stripe/3DS/nested iframes lazily with zero <code>switchTo()</code> boilerplate.</li>
+          <li>CSS, role, and text locators pierce <strong>open Shadow DOM</strong> automatically; XPath does not.</li>
+          <li>Use <code>setInputFiles()</code> (supports <code>Buffer</code>) or <code>waitForEvent('filechooser')</code> for uploads.</li>
+          <li>Capture downloads with <code>Promise.all([page.waitForEvent('download'), click()])</code>.</li>
+          <li>Playwright auto-dismisses dialogs; attach <code>page.once('dialog')</code> beforehand to accept or inspect text.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="dom-cheatsheet">
+        <div class="sec-label">📋 Reference</div>
+        <h2>Cheatsheet</h2>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Edge Case</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Playwright API</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">iframe element</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>page.frameLocator('#id').getByRole(...)</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Open Shadow DOM</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Automatic with <code>getByRole</code> / CSS</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Upload file</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>locator.setInputFiles(pathOrBuffer)</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Download &amp; assert</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>Promise.all([page.waitForEvent('download'), ...])</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Accept confirm/prompt</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>page.once('dialog', d =&gt; d.accept())</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Cross-OS shortcut</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>page.keyboard.press('ControlOrMeta+k')</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>

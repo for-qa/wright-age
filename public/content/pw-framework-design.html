@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Framework Design &amp; System Architecture — Playwright Learning Path</title>
+  <meta name="description" content="Lead/Staff SDET Playwright system design: enterprise folder layout, eslint-plugin-playwright, test pyramid trade-offs, flake quarantine, secrets, and Selenium migration." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">Framework Design</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-framework-design">
+      <div class="nav-logo"><div class="v">Lead SDET</div><h2>Architecture</h2></div>
+      <div class="nav-group">System Design</div>
+      <a href="#fd-intro">Designing From Scratch</a>
+      <a href="#fd-pyramid">Test Pyramid &amp; Boundaries</a>
+      <a href="#fd-topology">Enterprise Repo Layout</a>
+      <div class="nav-group">Quality Gates</div>
+      <a href="#fd-lint">eslint-plugin-playwright</a>
+      <a href="#fd-testdata">Test Data Strategies</a>
+      <a href="#fd-secrets">Environments &amp; Secrets</a>
+      <div class="nav-group">Operations</div>
+      <a href="#fd-quarantine">Flake Triage &amp; Quarantine</a>
+      <a href="#fd-migration">Selenium/Cypress Migration</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#fd-mistakes">⚠ Common Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#fd-takeaways">Key Takeaways</a>
+      <a href="#fd-cheatsheet">Cheatsheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="fd-top">
+        <div class="hero-tags">
+          <span class="hero-tag">System Design</span>
+          <span class="hero-tag">ESLint Rules</span>
+          <span class="hero-tag">Flake Quarantine</span>
+        </div>
+        <h1>Framework Design <span>&amp; Architecture</span></h1>
+        <p>Senior &amp; Lead SDET interviews open with: <em>"Design a Playwright framework from scratch for a team of 30 engineers shipping 50 times a day."</em> Here is the blueprint.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">&lt;5m</div><div class="stat-l">PR Gate Budget</div></div>
+          <div class="stat"><div class="stat-n">&lt;1%</div><div class="stat-l">Flake SLA Target</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="fd-intro">
+        <div class="sec-label">🏛️ The Big Picture</div>
+        <h2>What Interviewers Look For in System Design</h2>
+        <p>A Senior engineer isn't graded on memorizing <code>page.click()</code>—they're graded on <strong>velocity, isolation, signal-to-noise ratio, and developer ergonomics</strong>. A great framework makes writing reliable tests the path of least resistance and stops flaky tests from eroding CI trust.</p>
+      </div>
+
+      <div class="sec" id="fd-pyramid">
+        <div class="sec-label">🔺 Trade-Offs</div>
+        <h2>The Testing Pyramid: What NOT to Put in Playwright</h2>
+        <p>The fastest way to ruin a Playwright suite is testing every CSS permutation or backend edge case through a full browser. State your boundaries clearly in interviews:</p>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Layer</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Tool</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Own These Scenarios</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Unit / Logic</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Vitest / Jest</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Price math, tax rounding, coupon eligibility rules, pure helpers</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">API / Contract</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Playwright <code>request</code> / Supertest</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Auth errors, schema validation, 400/403/404 status codes, rate limits</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Component</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Playwright CT / Testing Library</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Complex date picker, isolated modal keyboard traps</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">E2E Critical Paths</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Playwright Browser</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Sign up, search → cart → checkout, payment failure UX, permissions</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="fd-topology">
+        <div class="sec-label">📁 Blueprint</div>
+        <h2>Enterprise Folder &amp; Config Topology</h2>
+        <pre><code>e2e/
+├── auth/                  # setup projects (.setup.ts) &amp; gitignored .auth/*.json
+├── fixtures/              # mergeTests(auth, pom, api, mocks) -&gt; export { test, expect }
+├── pages/                 # Page Objects &amp; reusable Components (no test data inside!)
+├── api/                   # Typed API clients &amp; TestDataFactory
+├── tests/
+│   ├── smoke/             # @smoke PR blockers (&lt; 3 min)
+│   ├── checkout/          # Domain-organized specs
+│   └── visual/            # Separate project run in matching Docker Linux
+├── reporters/             # Custom Slack/Datadog/Flake telemetry reporter
+└── playwright.config.ts   # Strictly typed, env-driven, forbidOnly: !!process.env.CI</code></pre>
+      </div>
+
+      <div class="sec" id="fd-lint">
+        <div class="sec-label">🛡️ Static Guardrails</div>
+        <h2>Enforcing Standards with <code>eslint-plugin-playwright</code></h2>
+        <p>Don't rely on code review comments to catch missing <code>await</code>s or <code>waitForTimeout</code>. Enforce Playwright discipline in CI with <code>eslint-plugin-playwright</code> and strict TypeScript (<code>noFloatingPromises</code>):</p>
+        <pre><code>// eslint.config.js
+import playwright from 'eslint-plugin-playwright';
+
+export default [
+  {
+    ...playwright.configs['flat/recommended'],
+    files: ['e2e/**/*.ts'],
+    rules: {
+      ...playwright.configs['flat/recommended'].rules,
+      'playwright/missing-playwright-await': 'error',
+      'playwright/no-wait-for-timeout': 'error',
+      'playwright/no-focused-test': 'error',        // Blocks test.only before commit
+      'playwright/prefer-web-first-assertions': 'error',
+      'playwright/no-force-option': 'warn',
+    },
+  },
+];</code></pre>
+      </div>
+
+      <div class="sec" id="fd-testdata">
+        <div class="sec-label">🧪 Data Strategy</div>
+        <h2>Test Data Strategies at Scale</h2>
+        <p>Most E2E flakiness is <strong>shared-data flakiness</strong>, not selector flakiness. Compare the three industry strategies:</p>
+        <ul>
+          <li><strong>API Seeding + Teardown (Best default):</strong> Create unique entities per test via API (`SKU-${crypto.randomUUID()}`) and clean up after <code>use()</code> in a fixture.</li>
+          <li><strong>Worker-Partitioned Pool:</strong> Pre-seed <code>worker-0..N</code> users mapped by <code>parallelIndex</code> when user creation is slow (e.g., third-party Cognito/Auth0).</li>
+          <li><strong>Ephemeral Preview DB / Docker Compose:</strong> Spin up an isolated database per PR environment—zero cross-PR interference.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="fd-secrets">
+        <div class="sec-label">🔐 Config</div>
+        <h2>Multi-Environment Config &amp; Secrets</h2>
+        <pre><code>// playwright.config.ts — fail fast if required secrets are missing
+const envMap = {
+  local: 'http://localhost:3000',
+  staging: 'https://staging.shop.example.com',
+  prod: 'https://shop.example.com',
+} as const;
+
+const targetEnv = (process.env.TEST_ENV ?? 'local') as keyof typeof envMap;
+
+export default defineConfig({
+  use: {
+    baseURL: process.env.BASE_URL ?? envMap[targetEnv],
+  },
+  // Never run destructive write tests against prod!
+  grepInvert: targetEnv === 'prod' ? /@mutates-data/ : undefined,
+});</code></pre>
+      </div>
+
+      <div class="sec" id="fd-quarantine">
+        <div class="sec-label">🚑 Operations</div>
+        <h2>Flake Triage, Retries &amp; Quarantine Policy</h2>
+        <p>When a test flakes in CI, teams either ignore red builds or disable the whole suite. Use a disciplined quarantine loop:</p>
+        <ol>
+          <li><strong>Measure:</strong> Parse JSON reporter output; flag any test with <code>status === 'flaky'</code> (passed only on retry) to Slack/Jira.</li>
+          <li><strong>Quarantine fast:</strong> Tag with <code>{ tag: '@quarantine' }</code> or <code>test.fixme(true, 'JIRA-412: race on cart webhook')</code> so PRs aren't blocked while a ticket is open.</li>
+          <li><strong>SLA:</strong> Quarantined tests run in a non-blocking nightly lane and must be fixed or deleted within 7 days.</li>
+        </ol>
+      </div>
+
+      <div class="sec" id="fd-migration">
+        <div class="sec-label">🔄 Leadership</div>
+        <h2>Migrating from Selenium / Cypress (Strangler Pattern)</h2>
+        <p>Never pitch a "6-month feature freeze to rewrite 2,000 Selenium tests." Pitch the <strong>Strangler Fig Pattern</strong>:</p>
+        <ul>
+          <li><strong>Week 1–2:</strong> Stand up Playwright CI pipeline + fixtures + ESLint rules alongside existing Selenium CI.</li>
+          <li><strong>Rule 1:</strong> All <em>new</em> tests are written in Playwright only.</li>
+          <li><strong>Rule 2:</strong> Migrate the top 20% highest-flake / highest-revenue flows (login, checkout) first to show immediate ROI.</li>
+          <li><strong>Rule 3:</strong> Decommission legacy specs module-by-module once Playwright covers them reliably for 2 sprints.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="fd-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Common Mistakes</h2>
+        <ul style="list-style-type: none; padding: 0;">
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Running every E2E spec on every PR across 5 browsers:</strong> Slows merges to 45+ minutes.
+            <br>✅ <strong>Tiered CI:</strong> Run <code>@smoke</code> on PRs (Chromium), full suite sharded on merge, WebKit/visual on nightly or release tags.
+          </li>
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Allowing <code>retries: 5</code> without monitoring:</strong> Hides real product regressions and doubles CI spend.
+            <br>✅ <strong>Cap at <code>retries: 2</code> in CI</strong> and track retry rate as a first-class metric.
+          </li>
+          <li>
+            ❌ <strong>Allowing un-awaited Playwright promises in reviews:</strong> Silent passes or random failures.
+            <br>✅ <strong>Enforce <code>eslint-plugin-playwright</code></strong> in pre-commit/CI.
+          </li>
+        </ul>
+      </div>
+
+      <div class="sec" id="fd-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li>Keep Playwright focused on critical user journeys; push math/permutations down to unit &amp; API layers.</li>
+          <li>Automate code hygiene with <code>eslint-plugin-playwright</code> + TypeScript strict floating-promise checks.</li>
+          <li>Isolate test data per test or per <code>parallelIndex</code>—shared mutable state is the #1 source of CI flakes.</li>
+          <li>Track retried ("flaky") passes via JSON reporter and quarantine with an SLA instead of ignoring red builds.</li>
+          <li>Migrate legacy suites incrementally using the Strangler Fig pattern.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="fd-cheatsheet">
+        <div class="sec-label">📋 Reference</div>
+        <h2>Cheatsheet</h2>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">System Design Pillar</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Recommended Choice</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">PR Gate</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>--grep @smoke</code> + 4 shards + <code>trace: 'on-first-retry'</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Static Analysis</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>eslint-plugin-playwright</code> + <code>forbidOnly: isCI</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Data Isolation</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">API seeding per test + fixture cleanup after <code>use()</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Prod Safety</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>grepInvert: /@mutates-data/</code> on read-only prod</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Legacy Migration</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Strangler Fig: new tests + flakiest 20% first</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>

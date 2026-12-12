@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interview Psychology, Behavioral STAR &amp; Whiteboard Rounds — Playwright Learning Path</title>
+  <meta name="description" content="Psychological edge for Playwright SDET interviews: Think-Aloud protocol, handling unknowns under pressure, 6 Behavioral STAR scripts, and whiteboard rubric." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">Psychology &amp; Behavioral</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-behavioral-system-rounds">
+      <div class="nav-logo"><div class="v">Mindset</div><h2>Crack Rounds</h2></div>
+      <div class="nav-group">Interview Psychology</div>
+      <a href="#psy-intro">Why Prepared Candidates Freeze</a>
+      <a href="#psy-think-aloud">The Think-Aloud Protocol</a>
+      <a href="#psy-unknowns">Handling "I Don't Know" &amp; Bugs</a>
+      <div class="nav-group">Behavioral STAR Scripts</div>
+      <a href="#psy-star-1">STAR 1–3: Flakes, ROI &amp; Friction</a>
+      <a href="#psy-star-2">STAR 4–6: Prod Bug, Pushback &amp; Launch</a>
+      <div class="nav-group">Whiteboard Rubric</div>
+      <a href="#psy-whiteboard">5-Step System Design Answer</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#psy-mistakes">⚠ Common Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#psy-takeaways">Key Takeaways</a>
+      <a href="#psy-cheatsheet">Cheatsheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="psy-top">
+        <div class="hero-tags">
+          <span class="hero-tag">Psychology</span>
+          <span class="hero-tag">STAR Scripts</span>
+          <span class="hero-tag">Whiteboard</span>
+        </div>
+        <h1>Interview Psychology, <span>STAR &amp; Whiteboard</span></h1>
+        <p>Technical knowledge gets you to the interview; <strong>composure, structured communication, and engineering trade-offs</strong> get you the offer.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">6</div><div class="stat-l">SDET STAR Templates</div></div>
+          <div class="stat"><div class="stat-n">5</div><div class="stat-l">Whiteboard Steps</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="psy-intro">
+        <div class="sec-label">🧠 Mental Game</div>
+        <h2>Why Knowledgeable Engineers Still Fail</h2>
+        <p>Under interview stress, working memory shrinks. Candidates go silent for 90 seconds, guess random CSS selectors, or defend flaky habits because they feel pressured to appear instant. Remember: <strong>interviewers hire teammates they enjoy debugging with</strong>, not human documentation lookups.</p>
+      </div>
+
+      <div class="sec" id="psy-think-aloud">
+        <div class="sec-label">🎙️ Live Coding</div>
+        <h2>The 4-Beat Think-Aloud Protocol</h2>
+        <p>Before typing a single line in live coding, narrate these 4 beats in 30 seconds:</p>
+        <ol>
+          <li><strong>Clarify scope:</strong> <em>"Should I optimize for the happy path first and then mock a payment failure, or cover a single test?"</em></li>
+          <li><strong>State locator strategy:</strong> <em>"I'll inspect the DOM for ARIA roles/labels first, falling back to test IDs only if semantics are missing."</em></li>
+          <li><strong>State isolation &amp; waits:</strong> <em>"No manual timeouts—I'll rely on auto-wait and web-first assertions, and wrap event listeners in <code>Promise.all</code>."</em></li>
+          <li><strong>Run &amp; narrate failures:</strong> When a test fails in live coding, read the error line calmly: <em>"Strict mode caught 2 buttons—I'll scope to the product card with <code>.filter()</code>."</em></li>
+        </ol>
+      </div>
+
+      <div class="sec" id="psy-unknowns">
+        <div class="sec-label">🛡️ Composure</div>
+        <h2>Recovering When You Forget Syntax or Hit an Unknown</h2>
+        <ul>
+          <li><strong>Never bluff:</strong> Saying something false about Playwright's protocol destroys trust faster than admitting an unknown.</li>
+          <li><strong>Use the Bridge Technique:</strong> <em>"I don't recall the exact option flag offhand without TypeScript autocomplete, but conceptually Playwright isolates worker storage via <code>workerInfo.parallelIndex</code> and cleans up after <code>await use()</code>."</em></li>
+          <li><strong>Don't bash Selenium or Cypress:</strong> Frame tool choices by architecture and context (e.g., Selenium's legacy scale vs. Playwright's WebSocket speed and lower flake rate).</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="psy-star-1">
+        <div class="sec-label">⭐ Behavioral Part 1</div>
+        <h2>STAR Scripts: Flakes, CI ROI &amp; Dev Collaboration</h2>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">STAR #1</span> "Tell me about a time you eliminated severe test flakiness."</summary>
+          <div class="interview-qa-body">
+            <p><strong>Situation:</strong> Checkout E2E tests failed ~25% of CI runs, causing engineers to re-run builds blindly.<br>
+            <strong>Task:</strong> Restore PR confidence under 10 minutes.<br>
+            <strong>Action:</strong> Enabled <code>trace: 'on-first-retry'</code>, analyzed retry telemetry, replaced <code>waitForTimeout</code> &amp; raw <code>textContent()</code> checks with web-first assertions, moved login to API <code>storageState</code>, and partitioned test accounts via <code>parallelIndex</code>.<br>
+            <strong>Result:</strong> Suite flakiness dropped below 1% and runtime fell from 40+ min to ~5 min with sharding.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">STAR #2</span> "Tell me about a time developers resisted adding <code>data-testid</code> or fixing testability."</summary>
+          <div class="interview-qa-body">
+            <p><strong>Situation:</strong> Dynamic product cards had identical unlabeled icon buttons, forcing brittle CSS paths.<br>
+            <strong>Task:</strong> Make tests resilient without slowing feature teams.<br>
+            <strong>Action:</strong> First adopted <code>getByRole</code> + accessible ARIA labels (improving real user accessibility too!), and only proposed minimal <code>data-testid</code> attributes on ambiguous SKU containers via a tiny shared PR.<br>
+            <strong>Result:</strong> Zero selector-related false failures over the next two quarters and better screen-reader compliance.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">STAR #3</span> "How did you convince leadership to adopt Playwright or cut CI costs?"</summary>
+          <div class="interview-qa-body">
+            <p><strong>Situation:</strong> Legacy suite blocked deployments for 45 minutes and needed dedicated Grid maintenance.<br>
+            <strong>Task:</strong> Prove Playwright ROI without halting product delivery.<br>
+            <strong>Action:</strong> Built a 2-week pilot on the top 10 revenue-critical checkout specs using the Strangler Fig approach, comparing flake rate, debug time via Trace Viewer, and GitHub Actions cost.<br>
+            <strong>Result:</strong> Cut debug triage from 30 min to ~5 min and won buy-in for incremental migration.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="sec" id="psy-star-2">
+        <div class="sec-label">⭐ Behavioral Part 2</div>
+        <h2>STAR Scripts: Production Bugs, Pushback &amp; Release Pressure</h2>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">STAR #4</span> "Tell me about a bug that escaped to production—what changed afterward?"</summary>
+          <div class="interview-qa-body">
+            <p><strong>Framework:</strong> Own the process gap without blaming individuals. Explain why the existing suite missed it (e.g., over-mocking <code>page.route()</code> hid a real API contract break), add a targeted contract + smoke test at the right pyramid layer, and add a pre-merge guardrail.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">STAR #5</span> "Tell me about a time you pushed back against automating everything in E2E."</summary>
+          <div class="interview-qa-body">
+            <p><strong>Framework:</strong> Stakeholder requested 80 browser tests for tax/discount edge cases. Showed how pushing 75 permutations into Vitest unit/API tests and keeping 5 critical UI journeys in Playwright saved 20 minutes per CI run while giving faster feedback.</p>
+          </div>
+        </details>
+
+        <details class="interview-qa">
+          <summary><span class="interview-badge">STAR #6</span> "A test fails 1 hour before a critical release—what do you do?"</summary>
+          <div class="interview-qa-body">
+            <p><strong>Framework:</strong> Triage via Trace Viewer + Network tab immediately to distinguish real regression vs. env/test bug. Verify manually/via API if ambiguous. Never blindly force-merge; if confirmed a test-only race, fix/quarantine with a tracked SLA ticket after verifying the product path cleanly.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="sec" id="psy-whiteboard">
+        <div class="sec-label">🏛️ System Design</div>
+        <h2>The 5-Step Whiteboard Framework (Use Every Time)</h2>
+        <ol>
+          <li><strong>Requirements &amp; Scale:</strong> Ask test count, release frequency, target browsers, auth type (SSO/JWT), and PR time budget (&lt;5 min).</li>
+          <li><strong>Test Pyramid Boundaries:</strong> State explicitly what stays in Unit/API vs. Playwright E2E.</li>
+          <li><strong>Architecture &amp; Isolation:</strong> <code>mergeTests()</code> custom fixtures, POM + components, worker-scoped auth / <code>parallelIndex</code> data isolation.</li>
+          <li><strong>Reliability &amp; Quality Gates:</strong> <code>eslint-plugin-playwright</code>, strict TS, `on-first-retry` traces, flake telemetry &amp; quarantine SLA.</li>
+          <li><strong>CI/CD &amp; Observability:</strong> Tiered <code>{ tag: '@smoke' }</code> PR gates, N-way `--shard` + `blob` + `merge-reports`, Docker image parity for visual tests.</li>
+        </ol>
+      </div>
+
+      <div class="sec" id="psy-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Common Mistakes</h2>
+        <ul style="list-style-type: none; padding: 0;">
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Coding silently for 3 minutes during live coding:</strong> Interviewer can't evaluate your reasoning or offer a helpful nudge.
+            <br>✅ <strong>Narrate intent before coding</strong> and read error output aloud calmly.
+          </li>
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Rambling behavioral stories with no metrics:</strong> "We made tests better."
+            <br>✅ <strong>Quantify every Result:</strong> runtime (45m → 5m), flake rate (23% → &lt;1%), triage time (30m → 5m).
+          </li>
+          <li>
+            ❌ <strong>Designing a whiteboard framework without mentioning test data isolation:</strong> #1 senior gap.
+            <br>✅ <strong>Lead with data strategy</strong> (API seeding + <code>parallelIndex</code>) right after the test pyramid.
+          </li>
+        </ul>
+      </div>
+
+      <div class="sec" id="psy-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li>Use the **4-Beat Think-Aloud Protocol** so interviewers see structured engineering judgment from second one.</li>
+          <li>Never bluff on exact flag syntax—state the architectural mechanism cleanly and honestly.</li>
+          <li>Prepare **6 quantified STAR stories** covering flakiness, testability friction, CI ROI, prod escapes, pyramid pushback, and release triage.</li>
+          <li>Use the **Drill Gym (`/drill`)** with Active-Recall Blind Mode until every topic hits **Muscle Memory Locked 🔒**.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="psy-cheatsheet">
+        <div class="sec-label">📋 Reference</div>
+        <h2>Cheatsheet</h2>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Round</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Winning Habit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Live Coding</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Clarify scope → semantic locators → web-first expects → narrate errors</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Unknown API</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Admit cleanly + explain the architectural concept</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Behavioral</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">STAR format with concrete time/flake/cost metrics</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">System Design</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Scale → Pyramid → Fixtures/Data Isolation → ESLint/Quarantine → Sharded CI</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>

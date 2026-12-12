@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Modern Playwright: Clock, Aria Snapshots &amp; Accessibility — Playwright Learning Path</title>
+  <meta name="description" content="Playwright Clock API (page.clock), Aria Snapshots (toMatchAriaSnapshot), Accessibility testing with @axe-core/playwright, WebSocket/GraphQL interception, and expect.poll/toPass." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">Modern Playwright</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-modern-features">
+      <div class="nav-logo"><div class="v">2025–2026</div><h2>Modern APIs</h2></div>
+      <div class="nav-group">Time Control</div>
+      <a href="#mod-intro">Modern Playwright Toolkit</a>
+      <a href="#mod-clock">page.clock (Time Mocking)</a>
+      <div class="nav-group">Structure &amp; A11y</div>
+      <a href="#mod-aria">Aria Snapshots</a>
+      <a href="#mod-a11y">Accessibility (@axe-core)</a>
+      <div class="nav-group">Network &amp; Polling</div>
+      <a href="#mod-graphql-ws">GraphQL &amp; WebSockets</a>
+      <a href="#mod-polling">expect.poll() &amp; toPass()</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#mod-mistakes">⚠ Common Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#mod-takeaways">Key Takeaways</a>
+      <a href="#mod-cheatsheet">Cheatsheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="mod-top">
+        <div class="hero-tags">
+          <span class="hero-tag">page.clock</span>
+          <span class="hero-tag">Aria Snapshots</span>
+          <span class="hero-tag">Accessibility</span>
+        </div>
+        <h1>Modern Playwright: <span>Clock, Aria &amp; A11y</span></h1>
+        <p>Knowing <code>page.clock</code>, <code>toMatchAriaSnapshot()</code>, GraphQL/WebSocket mocking, and automated WCAG checks immediately signals up-to-date 2026 Playwright mastery in interviews.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">0ms</div><div class="stat-l">Wait For 30-Min Expiry</div></div>
+          <div class="stat"><div class="stat-n">WCAG</div><div class="stat-l">Automated A11y Scans</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="mod-intro">
+        <div class="sec-label">🎯 Why It Matters</div>
+        <h2>Beyond Clicks &amp; Screenshots</h2>
+        <p>Modern frontends rely on debounced search inputs, JWT auto-logout timers, real-time WebSocket feeds, GraphQL endpoints, and strict WCAG accessibility compliance. Playwright ships first-class APIs for all of them—eliminating hacks like 30-second sleeps or brittle pixel snapshots.</p>
+      </div>
+
+      <div class="sec" id="mod-clock">
+        <div class="sec-label">⏱️ Time Travel</div>
+        <h2>Controlling Time with <code>page.clock</code></h2>
+        <p>How do you test a "Your cart reservation expires in 15:00 minutes" countdown or a 30-minute session timeout without waiting 15 minutes? <code>page.clock</code> (introduced in Playwright 1.45+) intercepts <code>Date</code>, <code>setTimeout</code>, and <code>setInterval</code> inside the browser.</p>
+        <pre><code>test('cart reservation expires after 15 minutes', async ({ page }) => {
+  // Install clock BEFORE navigating so app timers register on fake clock
+  await page.clock.install({ time: new Date('2026-06-01T10:00:00Z') });
+
+  await page.goto('/checkout');
+  await expect(page.getByTestId('countdown')).toHaveText('15:00');
+
+  // Fast-forward 15 minutes instantly — timers &amp; intervals fire naturally!
+  await page.clock.fastForward('15:00');
+
+  await expect(page.getByText('Reservation expired')).toBeVisible();
+});</code></pre>
+        <div class="card ph2-card">
+          <div class="card-head"><div class="card-num">2</div><div class="card-title">Pause at exact time &amp; test debounce</div></div>
+          <div class="card-body">
+            <pre><code>await page.clock.install();
+await page.goto('/search');
+
+await page.getByPlaceholder('Search').fill('headphones');
+// Advance 400ms to trigger 300ms search debounce without real waiting
+await page.clock.runFor(400);
+await expect(page.getByTestId('search-results')).toBeVisible();</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="mod-aria">
+        <div class="sec-label">🌳 Structural Snapshots</div>
+        <h2>Aria Snapshots (<code>toMatchAriaSnapshot</code>)</h2>
+        <p>Pixel screenshots fail across OS fonts and minor theme tweaks. <strong>Aria snapshots</strong> assert the semantic accessibility tree (roles, headings, labels, lists) in clean YAML—catching missing buttons or broken hierarchy without pixel noise.</p>
+        <pre><code>test('cart summary preserves semantic structure', async ({ page }) => {
+  await page.goto('/cart');
+
+  await expect(page.getByTestId('cart-summary')).toMatchAriaSnapshot(`
+    - region "Order Summary":
+      - heading "Order Summary" [level=2]
+      - text: /Subtotal: \\$\\d+\\.\\d{2}/
+      - button "Proceed to Checkout"
+  `);
+});</code></pre>
+        <div class="note note-tip">
+          <span class="note-i">✓</span>
+          <p><strong>Double Win:</strong> Aria snapshots simultaneously verify <strong>UI structure</strong> AND <strong>screen-reader accessibility</strong>, and support regex matchers for dynamic prices or order IDs.</p>
+        </div>
+      </div>
+
+      <div class="sec" id="mod-a11y">
+        <div class="sec-label">♿ WCAG Compliance</div>
+        <h2>Automated Accessibility Testing</h2>
+        <p>Many US/EU e-commerce teams require automated WCAG 2.1 AA checks in CI. Integrate <code>@axe-core/playwright</code> directly inside a test or custom fixture:</p>
+        <pre><code>import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test('checkout page has no WCAG AA violations', async ({ page }) => {
+  await page.goto('/checkout');
+
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .exclude('#third-party-chat-widget') // Ignore unowned iframe
+    .analyze();
+
+  expect(results.violations).toEqual([]);
+});</code></pre>
+      </div>
+
+      <div class="sec" id="mod-graphql-ws">
+        <div class="sec-label">🌐 Real-Time &amp; GraphQL</div>
+        <h2>GraphQL &amp; WebSocket Interception</h2>
+        <p>REST apps route by URL path, but GraphQL sends every query to <code>POST /graphql</code>. Inspect the request body's <code>operationName</code> inside <code>page.route()</code>—and use <code>page.routeWebSocket()</code> (Playwright 1.48+) for live WebSocket streams:</p>
+        <pre><code>// Mock only a specific GraphQL operation; forward all others
+await page.route('**/graphql', async (route) => {
+  const body = route.request().postDataJSON();
+  if (body?.operationName === 'GetCartSummary') {
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { cart: { total: 0, items: [] } } }),
+    });
+  }
+  return route.continue();
+});
+
+// Mock live WebSocket inventory updates
+await page.routeWebSocket('wss://api.shop.example/inventory', (ws) => {
+  ws.onMessage((message) => {
+    if (message === 'subscribe:SKU-1') {
+      ws.send(JSON.stringify({ sku: 'SKU-1', stock: 2 }));
+    }
+  });
+});</code></pre>
+      </div>
+
+      <div class="sec" id="mod-polling">
+        <div class="sec-label">🔁 Eventual Consistency</div>
+        <h2><code>expect.poll()</code> &amp; <code>expect(fn).toPass()</code></h2>
+        <p>When an order triggers an async webhook or background job, a single API check fails. Use <code>expect.poll()</code> for non-locator async checks, and <code>.toPass()</code> to retry a multi-step block:</p>
+        <pre><code>// Poll backend job until status becomes "shipped"
+await expect.poll(async () => {
+  const res = await request.get(`/api/orders/${orderId}`);
+  return (await res.json()).status;
+}, { intervals: [500, 1000, 2000], timeout: 20000 }).toBe('shipped');
+
+// Retry click + UI assertion together if backend caches briefly
+await expect(async () => {
+  await page.getByRole('button', { name: 'Reload Tracking' }).click();
+  await expect(page.getByTestId('tracking-number')).toBeVisible();
+}).toPass({ timeout: 15000 });</code></pre>
+      </div>
+
+      <div class="sec" id="mod-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Common Mistakes</h2>
+        <ul style="list-style-type: none; padding: 0;">
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Calling <code>page.clock.install()</code> after <code>page.goto()</code>:</strong> App scripts already captured real <code>window.setTimeout</code>.
+            <br>✅ <strong>Install the clock before navigating</strong> to the page.
+          </li>
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Mocking <code>**/graphql</code> unconditionally:</strong> Breaks unrelated queries like <code>GetCurrentUser</code>.
+            <br>✅ <strong>Branch on <code>postDataJSON().operationName</code></strong> and call <code>route.continue()</code> for all other queries.
+          </li>
+          <li>
+            ❌ <strong>Running Axe without scoping or excluding third-party embeds:</strong> Causes noisy failures you cannot fix.
+            <br>✅ <strong>Use <code>.withTags()</code> and <code>.exclude()</code></strong>—or attach violations cleanly via custom fixture.
+          </li>
+        </ul>
+      </div>
+
+      <div class="sec" id="mod-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li><code>page.clock</code> makes countdowns, debounces, and session expiry deterministic in milliseconds.</li>
+          <li><code>toMatchAriaSnapshot()</code> catches structural &amp; semantic regressions without OS pixel diffs.</li>
+          <li><code>@axe-core/playwright</code> automates WCAG checks directly inside E2E suites.</li>
+          <li>Filter GraphQL mocks by <code>operationName</code>; mock live sockets with <code>page.routeWebSocket()</code>.</li>
+          <li><code>expect.poll()</code> and <code>.toPass()</code> handle eventual consistency cleanly without <code>waitForTimeout()</code>.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="mod-cheatsheet">
+        <div class="sec-label">📋 Reference</div>
+        <h2>Cheatsheet</h2>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Need</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Modern API</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Fast-forward timers</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>await page.clock.install(); await page.clock.fastForward('15:00')</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Semantic UI snapshot</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>await expect(loc).toMatchAriaSnapshot('...')</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">WCAG scan</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>new AxeBuilder({ page }).analyze()</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Mock GraphQL op</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Check <code>route.request().postDataJSON().operationName</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Poll async API/DB</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>await expect.poll(fn).toBe(val)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>

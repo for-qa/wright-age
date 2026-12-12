@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Browser, Contexts &amp; Strict Mode — Playwright Learning Path</title>
+  <meta name="description" content="Playwright Browser vs BrowserContext vs Page hierarchy, multi-user testing, tabs & popups, strict mode internals, and Promise.all race patterns." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">Contexts &amp; Strict Mode</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-browser-contexts">
+      <div class="nav-logo"><div class="v">Internals</div><h2>Contexts</h2></div>
+      <div class="nav-group">Architecture</div>
+      <a href="#bc-intro">Browser Hierarchy</a>
+      <a href="#bc-isolation">Why Contexts Are Fast</a>
+      <div class="nav-group">Multi-User &amp; Tabs</div>
+      <a href="#bc-multiuser">Multi-User Contexts</a>
+      <a href="#bc-tabs">Tabs &amp; Popups</a>
+      <a href="#bc-promise-all">The Promise.all Rule</a>
+      <div class="nav-group">Strict Mode</div>
+      <a href="#bc-strict">Strict Mode Internals</a>
+      <a href="#bc-combinators">.or() &amp; .and() Combinators</a>
+      <div class="nav-group">Lifecycle</div>
+      <a href="#bc-hooks">Hooks &amp; Isolation</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#bc-mistakes">⚠ Common Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#bc-takeaways">Key Takeaways</a>
+      <a href="#bc-cheatsheet">Cheatsheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="bc-top">
+        <div class="hero-tags">
+          <span class="hero-tag">BrowserContext</span>
+          <span class="hero-tag">Multi-Tab</span>
+          <span class="hero-tag">Strict Mode</span>
+        </div>
+        <h1>Browser, Contexts <span>&amp; Strict Mode</span></h1>
+        <p>Every Mid/Senior Playwright interview asks how Playwright isolates tests in milliseconds, handles OAuth popups or multi-user flows, and prevents silent wrong-element clicks.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">3</div><div class="stat-l">Hierarchy Levels</div></div>
+          <div class="stat"><div class="stat-n">~5ms</div><div class="stat-l">New Context Cost</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="bc-intro">
+        <div class="sec-label">🎯 What is it?</div>
+        <h2>Browser → BrowserContext → Page → Frame</h2>
+        <p>Think of a <strong>Browser</strong> as an office building, a <strong>BrowserContext</strong> as a locked private suite with its own keycard, cookies, and storage, and a <strong>Page</strong> as a desk inside that suite.</p>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Object</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">What It Represents</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Shares State?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>Browser</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Running Chromium/Firefox/WebKit process</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Process only (no shared cookies)</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>BrowserContext</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Isolated incognito-like profile (cookies, localStorage, permissions)</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Completely isolated per context</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>Page</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Single browser tab or popup window</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Shares session with its parent context</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>Frame</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Main document or embedded <code>&lt;iframe&gt;</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Lives inside a Page</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="bc-isolation">
+        <div class="sec-label">⚡ Architecture</div>
+        <h2>Why Contexts Beat Launching New Browsers</h2>
+        <p>Launching a brand-new browser binary per test takes 1–3 seconds and hundreds of megabytes of RAM. Creating a fresh <code>BrowserContext</code> inside one shared worker browser takes <strong>~5 milliseconds</strong> while guaranteeing zero cookie, cache, or <code>localStorage</code> bleed between tests.</p>
+        <div class="note note-info">
+          <span class="note-i">i</span>
+          <p><strong>Interview Answer:</strong> When Playwright Test gives each test a <code>{ page }</code> fixture, it automatically creates a brand-new <code>BrowserContext</code> before the test and disposes it afterward—giving full incognito isolation at near-zero startup cost.</p>
+        </div>
+      </div>
+
+      <div class="sec" id="bc-multiuser">
+        <div class="sec-label">👥 Real-Life Example</div>
+        <h2>Multi-User Testing in One Test</h2>
+        <p>Imagine testing an e-commerce support chat or order-approval workflow: a <strong>Customer</strong> places an order while an <strong>Admin</strong> approves it in real time. Using two contexts in the same test avoids awkward login/logout dances.</p>
+        <pre><code>test('admin approval updates customer order live', async ({ browser }) => {
+  // Two isolated sessions inside one browser process
+  const customerContext = await browser.newContext({ storageState: '.auth/customer.json' });
+  const adminContext = await browser.newContext({ storageState: '.auth/admin.json' });
+
+  const customerPage = await customerContext.newPage();
+  const adminPage = await adminContext.newPage();
+
+  await customerPage.goto('/orders/ORD-101');
+  await expect(customerPage.getByTestId('order-status')).toHaveText('Pending Review');
+
+  await adminPage.goto('/admin/orders/ORD-101');
+  await adminPage.getByRole('button', { name: 'Approve Order' }).click();
+
+  // Customer UI reflects approval via live WebSocket/polling
+  await expect(customerPage.getByTestId('order-status')).toHaveText('Approved');
+
+  await customerContext.close();
+  await adminContext.close();
+});</code></pre>
+      </div>
+
+      <div class="sec" id="bc-tabs">
+        <div class="sec-label">🪟 Live Coding Classic</div>
+        <h2>Handling New Tabs &amp; Popups</h2>
+        <p>Clicking "Terms of Service" (<code>target="_blank"</code>) or "Sign in with Google" opens a <strong>second Page</strong> inside the same context. Your original <code>page</code> variable still points to the first tab!</p>
+        <pre><code>test('opens invoice receipt in a new tab', async ({ context, page }) => {
+  await page.goto('/orders/ORD-101');
+
+  // Start listening BEFORE clicking — avoids race condition!
+  const [receiptTab] = await Promise.all([
+    context.waitForEvent('page'),
+    page.getByRole('link', { name: 'View Printable Invoice' }).click(),
+  ]);
+
+  await receiptTab.waitForLoadState();
+  await expect(receiptTab.getByRole('heading', { name: /Invoice #ORD-101/i })).toBeVisible();
+  await receiptTab.close();
+});</code></pre>
+        <div class="card ph2-card">
+          <div class="card-head"><div class="card-num">2</div><div class="card-title">OAuth Popup Window (page.waitForEvent('popup'))</div></div>
+          <div class="card-body">
+            <pre><code>const [oauthPopup] = await Promise.all([
+  page.waitForEvent('popup'),
+  page.getByRole('button', { name: 'Sign in with Google' }).click(),
+]);
+
+await oauthPopup.getByLabel('Email').fill('buyer@example.com');
+await oauthPopup.getByRole('button', { name: 'Next' }).click();
+// Popup closes itself after auth callback; verify main page logged in
+await expect(page.getByTestId('user-menu')).toBeVisible();</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="bc-promise-all">
+        <div class="sec-label">⚙️ Concurrency Rule</div>
+        <h2>Why <code>Promise.all()</code> Matters</h2>
+        <p>If you click first and call <code>waitForEvent('page')</code> on the next line, the tab might already be open before the listener attaches—causing your test to hang until timeout.</p>
+        <pre><code>// ❌ RACE CONDITION — event may fire during click() before waitForEvent starts
+await page.getByRole('link', { name: 'Open Tab' }).click();
+const newPage = await context.waitForEvent('page'); // Might hang forever!
+
+// ✅ SAFE — listener starts before the click triggers the event
+const pagePromise = context.waitForEvent('page');
+await page.getByRole('link', { name: 'Open Tab' }).click();
+const newPage = await pagePromise;</code></pre>
+        <div class="note note-tip">
+          <span class="note-i">✓</span>
+          <p>This exact pattern applies to <code>page.waitForEvent('popup')</code>, <code>page.waitForEvent('download')</code>, <code>page.waitForEvent('filechooser')</code>, and <code>page.waitForResponse()</code>.</p>
+        </div>
+      </div>
+
+      <div class="sec" id="bc-strict">
+        <div class="sec-label">🎯 Strict Mode</div>
+        <h2>Strict Mode Internals</h2>
+        <p>In legacy tools, if a selector matched 3 buttons, it silently clicked the first one—hiding bugs when duplicate buttons appeared. Playwright locators enforce <strong>strict mode by default</strong>: actions and assertions require the locator to resolve to <strong>exactly 1 element</strong>.</p>
+        <pre><code>// Suppose page has 2 "Add to Cart" buttons:
+await page.getByRole('button', { name: 'Add to Cart' }).click();
+// ❌ Error: strict mode violation: getByRole('button', { name: 'Add to Cart' })
+//    resolved to 2 elements:
+//    1) &lt;button&gt;Add to Cart&lt;/button&gt; aka ...
+//    2) &lt;button&gt;Add to Cart&lt;/button&gt; aka ...
+
+// ✅ Fix 1: Scope to the specific product card
+await page.getByTestId('product-card').filter({ hasText: 'Laptop' })
+  .getByRole('button', { name: 'Add to Cart' }).click();
+
+// ✅ Fix 2: Explicit index if intentional
+await page.getByRole('button', { name: 'Add to Cart' }).first().click();</code></pre>
+        <p>Note that <code>count()</code> and <code>all()</code> are intentionally non-strict because they operate on lists.</p>
+      </div>
+
+      <div class="sec" id="bc-combinators">
+        <div class="sec-label">🔗 Precision</div>
+        <h2><code>.or()</code> &amp; <code>.and()</code> Locator Combinators</h2>
+        <p>Real apps sometimes render one of two valid UI states (e.g., either a dashboard or a cookie modal) or require matching two criteria simultaneously:</p>
+        <pre><code>// .or() — wait for whichever state appears first (great for conditional banners/A-B tests)
+const checkoutCta = page.getByRole('button', { name: 'Pay Now' })
+  .or(page.getByRole('button', { name: 'Place Order' }));
+await checkoutCta.click();
+
+// .and() — element must satisfy BOTH locators
+const activeSubscribeBtn = page.getByRole('button', { name: 'Subscribe' })
+  .and(page.locator('[data-plan="pro"]'));
+await expect(activeSubscribeBtn).toBeEnabled();</code></pre>
+        <div class="note note-warn">
+          <span class="note-i">⚠</span>
+          <p><strong>Strict Mode with <code>.or()</code>:</strong> If <em>both</em> branches of <code>.or()</code> are visible on screen at the same time, Playwright throws a strict mode violation because 2 elements match! In that case, check <code>.first()</code> or narrow the locators.</p>
+        </div>
+      </div>
+
+      <div class="sec" id="bc-hooks">
+        <div class="sec-label">🔄 Isolation</div>
+        <h2>Lifecycle Hooks: <code>beforeAll</code> vs <code>beforeEach</code></h2>
+        <p>A frequent interview mistake is sharing a single <code>page</code> in <code>beforeAll</code> across multiple tests:</p>
+        <ul>
+          <li><strong><code>beforeEach({ page })</code></strong> receives a fresh, isolated <code>page</code> and <code>BrowserContext</code> per test.</li>
+          <li><strong><code>beforeAll</code></strong> runs once per worker and does <strong>not</strong> receive the test-scoped <code>{ page }</code> fixture—you must request <code>{ browser }</code> if you need a one-time setup page, and close it in <code>afterAll</code>.</li>
+          <li>With <code>fullyParallel: true</code>, Playwright may run tests from the same file in <strong>different workers</strong>, meaning <code>beforeAll</code> runs once in <em>each</em> worker!</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="bc-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Common Mistakes</h2>
+        <ul style="list-style-type: none; padding: 0;">
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Calling <code>waitForEvent('page')</code> after <code>click()</code>:</strong> Race condition that flakes on fast renders.
+            <br>✅ <strong>Pair with <code>Promise.all([context.waitForEvent('page'), click()])</code></strong> so the listener is armed first.
+          </li>
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Closing manual contexts forgotten:</strong> Calling <code>browser.newContext()</code> without <code>await ctx.close()</code> leaks memory and omits trace/video flushing.
+            <br>✅ <strong>Always close custom contexts</strong> (or wrap them in a custom fixture so teardown runs automatically).
+          </li>
+          <li>
+            ❌ <strong>Using <code>.first()</code> blindly to silence strict mode:</strong> Masks duplicate-element UI bugs.
+            <br>✅ <strong>Scope with <code>.filter({ hasText })</code> or container locators</strong> first; use <code>.first()</code> only when any item is genuinely intended.
+          </li>
+        </ul>
+      </div>
+
+      <div class="sec" id="bc-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li><code>Browser</code> = process; <code>BrowserContext</code> = incognito profile (~5ms); <code>Page</code> = tab.</li>
+          <li>Use multiple contexts in one test for buyer/admin or multi-role real-time scenarios.</li>
+          <li>Always arm <code>waitForEvent</code> / <code>waitForResponse</code> before triggering the action (<code>Promise.all</code>).</li>
+          <li>Strict mode fails fast when a locator matches multiple elements—preventing silent wrong clicks.</li>
+          <li><code>beforeAll</code> runs once per worker, not once globally across parallel workers.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="bc-cheatsheet">
+        <div class="sec-label">📋 Reference</div>
+        <h2>Cheatsheet</h2>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Scenario</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Pattern</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Second user session</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>const ctx = await browser.newContext({ storageState })</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">New tab opened by link</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>Promise.all([context.waitForEvent('page'), link.click()])</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Popup window</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>Promise.all([page.waitForEvent('popup'), btn.click()])</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Either locator matches</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>locA.or(locB)</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Both locators match</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>locA.and(locB)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>

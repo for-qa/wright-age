@@ -1,0 +1,291 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  summarizeInterviewByTopic,
+  type InterviewQuestionItem,
+  type InterviewTrack,
+} from '../../core/use-cases/BuildMockInterviewUseCase';
+import { buildMockInterviewUseCase, submitQuizAnswerUseCase } from '../../data/di/container';
+import { topics } from '../../data/static/topics';
+import { TopBar } from '../components/layout/TopBar';
+import { Footer } from '../components/layout/Footer';
+import { QuizCard } from '../components/quiz/QuizCard';
+import { useMasteryStore } from '../store/masteryStore';
+
+interface TrackOption {
+  readonly id: InterviewTrack;
+  readonly label: string;
+  readonly desc: string;
+}
+
+const TRACK_OPTIONS: readonly TrackOption[] = [
+  { id: 'all', label: 'Full Industry Mix', desc: 'All 16 topics — balanced Junior to Lead SDET coverage' },
+  { id: 'fundamentals', label: 'Junior–Mid Core', desc: 'Architecture, setup, locators, auto-wait, POM, hybrid API' },
+  { id: 'senior', label: 'Senior & Lead SDET', desc: 'CI sharding, contexts, fixtures, modern APIs, system design' },
+  { id: 'debugging', label: 'Debug & Bug Hunt', desc: 'Network mocking, traces, iframes/Shadow DOM, Spot-the-Bug' },
+];
+
+const QUESTION_COUNTS = [10, 20, 30] as const;
+
+function createSeed(): string {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return `${Date.now()}-${buf[0]}`;
+}
+
+function formatTimer(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function getAccuracyColor(percent: number): string {
+  if (percent >= 80) return 'var(--green)';
+  if (percent >= 50) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function getReadinessVerdict(percent: number): { label: string; tone: string; advice: string } {
+  if (percent >= 85) {
+    return {
+      label: 'Interview Ready',
+      tone: 'var(--green)',
+      advice: 'Strong command across Playwright concepts. Review any remaining weak topic below and practice live coding aloud.',
+    };
+  }
+  if (percent >= 65) {
+    return {
+      label: 'Almost Ready',
+      tone: 'var(--amber)',
+      advice: 'Solid baseline, but interviewers will probe your weakest topics below. Click any weak area to review before your next round.',
+    };
+  }
+  return {
+    label: 'Needs Focused Review',
+    tone: 'var(--red)',
+    advice: 'Use the topic breakdown below to revisit missed concepts, then re-run a new shuffled round.',
+  };
+}
+
+export function MockInterviewPage() {
+  const { recordAnswer } = useMasteryStore();
+  const [track, setTrack] = useState<InterviewTrack>('all');
+  const [count, setCount] = useState<number>(20);
+  const [timedMode, setTimedMode] = useState<boolean>(false);
+  const [seed, setSeed] = useState<string>(() => createSeed());
+  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [epoch, setEpoch] = useState<number>(0);
+  const [secondsLeft, setSecondsLeft] = useState<number>(20 * 60);
+
+  const questions: readonly InterviewQuestionItem[] = useMemo(
+    () => buildMockInterviewUseCase.execute(topics, track, count, seed),
+    [track, count, seed],
+  );
+
+  const summary = useMemo(
+    () => summarizeInterviewByTopic(questions, answers),
+    [questions, answers],
+  );
+
+  const isFinished = summary.total > 0 && summary.answered === summary.total;
+
+  useEffect(() => {
+    if (!timedMode || isFinished) return;
+    if (secondsLeft <= 0) return;
+    const timer = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [timedMode, isFinished, secondsLeft]);
+
+  const startNewRound = useCallback(
+    (nextTrack: InterviewTrack = track, nextCount: number = count, nextTimed: boolean = timedMode) => {
+      setSeed(createSeed());
+      setAnswers({});
+      setEpoch((n) => n + 1);
+      if (nextTimed) {
+        setSecondsLeft(nextCount * 60);
+      }
+      setTrack(nextTrack);
+      setCount(nextCount);
+    },
+    [track, count, timedMode],
+  );
+
+  const handleAnswer = useCallback((item: InterviewQuestionItem, selectedOriginalIdx: number) => {
+    const isCorrect = submitQuizAnswerUseCase.execute(item.question, selectedOriginalIdx);
+    recordAnswer(item.topicFile, item.question.question, isCorrect);
+    setAnswers((prev) => {
+      if (Object.hasOwn(prev, item.id)) return prev;
+      return { ...prev, [item.id]: selectedOriginalIdx };
+    });
+  }, [recordAnswer]);
+
+  const verdict = getReadinessVerdict(summary.scorePercent);
+
+  return (
+    <div className="home-container">
+      <div className="site-constrain">
+        <TopBar mode="home" />
+        <main id="main-content" className="home-wrap interview-page">
+          <div className="interview-top-row">
+            <Link to="/" className="tb-back" style={{ display: 'inline-flex' }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
+              <span>Back to Topics</span>
+            </Link>
+            <Link to="/pages/pw-interview-bank.html" className="interview-lab-link">
+              ⚡ Open Spot-the-Bug &amp; Q&amp;A Lab →
+            </Link>
+          </div>
+
+          <h1>🎯 Playwright Mock Interview</h1>
+          <p>
+            Simulate a real technical screening across randomized questions, track your timed pace,
+            and pinpoint weak topics before your interview.
+          </p>
+
+          <section className="interview-controls" aria-label="Mock interview configuration">
+            <div className="interview-track-grid" role="radiogroup" aria-label="Interview track">
+              {TRACK_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={track === opt.id}
+                  className={`interview-track-card${track === opt.id ? ' is-selected' : ''}`}
+                  onClick={() => startNewRound(opt.id, count, timedMode)}
+                >
+                  <div className="interview-track-title">{opt.label}</div>
+                  <div className="interview-track-desc">{opt.desc}</div>
+                </button>
+              ))}
+            </div>
+
+            <div className="interview-bar">
+              <div className="interview-bar-group">
+                <span className="interview-bar-label">Questions:</span>
+                {QUESTION_COUNTS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`interview-pill-btn${count === n ? ' is-active' : ''}`}
+                    onClick={() => startNewRound(track, n, timedMode)}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+
+              <div className="interview-bar-group">
+                <label className="interview-timer-toggle">
+                  <input
+                    type="checkbox"
+                    checked={timedMode}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setTimedMode(next);
+                      if (next) setSecondsLeft(count * 60);
+                    }}
+                  />
+                  <span>Timed ({count}m)</span>
+                </label>
+                {timedMode && (
+                  <span
+                    className={`interview-timer-badge${secondsLeft === 0 ? ' is-expired' : ''}`}
+                    aria-live="polite"
+                  >
+                    {secondsLeft === 0 ? '⏱ Time up!' : `⏱ ${formatTimer(secondsLeft)}`}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="quiz-shuffle-btn"
+                  onClick={() => startNewRound(track, count, timedMode)}
+                >
+                  New Shuffled Set
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <div className="quiz-score-summary" style={{ marginBottom: '1.5rem' }}>
+            <div className="quiz-score-header">
+              <span className="quiz-score-title">
+                {isFinished ? `🏆 ${verdict.label}` : '📊 Live Interview Progress'}
+              </span>
+              <span className="quiz-score-progress">
+                {summary.answered} / {summary.total} answered · {summary.correct} correct
+              </span>
+            </div>
+            <div className="quiz-score-bar-bg">
+              <div
+                className="quiz-score-bar-fill"
+                style={{ width: `${summary.total > 0 ? (summary.answered / summary.total) * 100 : 0}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="quiz-grid">
+            {questions.map((item, idx) => (
+              <QuizCard
+                key={`${seed}-${epoch}-${item.id}`}
+                question={item.question}
+                index={idx}
+                shuffleSeed={`${seed}-${idx}-${item.id}`}
+                savedSelectedIdx={answers[item.id] ?? null}
+                topicFile={item.topicFile}
+                topicLabel={`#${item.topicNumber} ${item.topicTitle}`}
+                onAnswer={(selectedOriginalIdx) => handleAnswer(item, selectedOriginalIdx)}
+              />
+            ))}
+          </div>
+
+          {summary.answered > 0 && (
+            <section className="interview-breakdown" aria-label="Topic readiness breakdown">
+              <div className="interview-breakdown-header">
+                <div>
+                  <h2>Readiness Breakdown by Topic</h2>
+                  <p style={{ color: verdict.tone, fontWeight: 600, margin: '0.25rem 0 0' }}>
+                    Score: {summary.scorePercent}% ({summary.correct}/{summary.total}) — {verdict.label}
+                  </p>
+                  <p style={{ color: 'var(--ink2)', fontSize: '13px', margin: '0.35rem 0 0' }}>
+                    {verdict.advice}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="quiz-shuffle-btn"
+                  onClick={() => startNewRound(track, count, timedMode)}
+                >
+                  Retry New Round
+                </button>
+              </div>
+
+              <div className="interview-breakdown-list">
+                {summary.topicBreakdown.map((b) => (
+                  <div key={b.topicFile} className="interview-breakdown-row">
+                    <div>
+                      <Link to={`/pages/${b.topicFile}`} className="interview-breakdown-link">
+                        #{b.topicNumber} {b.topicTitle}
+                      </Link>
+                    </div>
+                    <div className="interview-breakdown-score">
+                      <span>{b.correct}/{b.total}</span>
+                      <span
+                        className="interview-breakdown-pct"
+                        style={{ color: getAccuracyColor(b.accuracyPercent) }}
+                      >
+                        {b.accuracyPercent}%
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </main>
+      </div>
+      <Footer />
+    </div>
+  );
+}

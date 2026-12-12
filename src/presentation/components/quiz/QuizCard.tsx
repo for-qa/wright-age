@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { Question } from '../../../core/entities/Question';
+import { seededShuffle } from '../../../core/utils/seededShuffle';
 import { displayQuizOptions, plainQuizOption } from '../../../core/utils/quizOptionText';
 import { submitQuizAnswerUseCase } from '../../../data/di/container';
 
@@ -9,32 +11,11 @@ interface QuizCardProps {
   shuffleSeed: string;
   /** Restored from localStorage (original option index), if any. */
   savedSelectedIdx?: number | null;
+  /** Optional topic file path for cross-page links (e.g., Mock Interview mode). */
+  topicFile?: string;
+  /** Optional topic label badge shown in Mock Interview mode. */
+  topicLabel?: string;
   onAnswer?: (selectedOriginalIndex: number) => void;
-}
-
-function hashString(str: string): number {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + (str.codePointAt(i) || 0);
-    hash = Math.trunc(hash);
-  }
-  return Math.abs(hash);
-}
-
-function seededShuffle<T>(array: T[], seedStr: string): T[] {
-  const arr = [...array];
-  let seed = hashString(seedStr);
-
-  const random = () => {
-    const x = Math.sin(seed++) * 10000;
-    return x - Math.floor(x);
-  };
-
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
 }
 
 /** Options like "Both A and B" break when letters are reshuffled. */
@@ -57,6 +38,8 @@ export function QuizCard({
   index,
   shuffleSeed,
   savedSelectedIdx = null,
+  topicFile,
+  topicLabel,
   onAnswer,
 }: Readonly<QuizCardProps>) {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(() => savedSelectedIdx);
@@ -105,6 +88,7 @@ export function QuizCard({
     <div className="quiz-card">
       <div className="quiz-q">
         <span className="quiz-num">Q{index + 1}</span>
+        {topicLabel && <span className="quiz-topic-pill">{topicLabel}</span>}
         <div className="quiz-q-text" dangerouslySetInnerHTML={{ __html: question.question }} />
       </div>
 
@@ -153,26 +137,35 @@ export function QuizCard({
               <div className="quiz-exp-text" dangerouslySetInnerHTML={{ __html: question.explanation }} />
               {question.section && (
                 <div style={{ marginTop: '0.75rem', fontSize: '13px' }}>
-                  <a
-                    href={`#${question.section}`}
-                    style={{ color: 'var(--blue)', fontWeight: 600, textDecoration: 'none' }}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      const el = document.getElementById(question.section);
-                      if (el) {
-                        const headerOffset = 60;
-                        const elementPosition = el.getBoundingClientRect().top;
-                        const offsetPosition = elementPosition + globalThis.scrollY - headerOffset;
-                        globalThis.scrollTo({
-                          top: offsetPosition,
-                          behavior: 'smooth',
-                        });
-                        globalThis.history.pushState(null, '', `#${question.section}`);
-                      }
-                    }}
-                  >
-                    📖 Read full topic →
-                  </a>
+                  {topicFile ? (
+                    <Link
+                      to={`/pages/${topicFile}`}
+                      style={{ color: 'var(--blue)', fontWeight: 600, textDecoration: 'none' }}
+                    >
+                      📖 Review topic lesson →
+                    </Link>
+                  ) : (
+                    <a
+                      href={`#${question.section}`}
+                      style={{ color: 'var(--blue)', fontWeight: 600, textDecoration: 'none' }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        const el = document.getElementById(question.section);
+                        if (el) {
+                          const headerOffset = 60;
+                          const elementPosition = el.getBoundingClientRect().top;
+                          const offsetPosition = elementPosition + globalThis.scrollY - headerOffset;
+                          globalThis.scrollTo({
+                            top: offsetPosition,
+                            behavior: 'smooth',
+                          });
+                          globalThis.history.pushState(null, '', `#${question.section}`);
+                        }
+                      }}
+                    >
+                      📖 Read full topic →
+                    </a>
+                  )}
                 </div>
               )}
             </div>

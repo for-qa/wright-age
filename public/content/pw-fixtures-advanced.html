@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Custom Fixtures &amp; Worker Isolation — Playwright Learning Path</title>
+  <meta name="description" content="Playwright base.extend custom fixtures, worker-scoped vs test-scoped fixtures, auto fixtures, parallelIndex isolation, mergeTests, and test.step." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">Custom Fixtures</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-fixtures-advanced">
+      <div class="nav-logo"><div class="v">Senior SDET</div><h2>Fixtures</h2></div>
+      <div class="nav-group">Why Fixtures</div>
+      <a href="#fix-intro">Fixtures vs Hooks</a>
+      <a href="#fix-anatomy">Anatomy of base.extend()</a>
+      <div class="nav-group">Scopes &amp; Parallelism</div>
+      <a href="#fix-worker">Worker-Scoped Fixtures</a>
+      <a href="#fix-parallel-index">Parallel Worker Isolation</a>
+      <div class="nav-group">Advanced Patterns</div>
+      <a href="#fix-auto-options">Auto &amp; Option Fixtures</a>
+      <a href="#fix-merge">Composing with mergeTests()</a>
+      <a href="#fix-steps">test.step() &amp; testInfo</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#fix-mistakes">⚠ Common Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#fix-takeaways">Key Takeaways</a>
+      <a href="#fix-cheatsheet">Cheatsheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="fix-top">
+        <div class="hero-tags">
+          <span class="hero-tag">base.extend</span>
+          <span class="hero-tag">Worker Scope</span>
+          <span class="hero-tag">mergeTests</span>
+        </div>
+        <h1>Custom Fixtures <span>&amp; Worker Isolation</span></h1>
+        <p>Fixtures are Playwright's dependency-injection engine—and the single biggest differentiator between a Junior test writer and a Senior SDET in interviews.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">2</div><div class="stat-l">Scopes (Test / Worker)</div></div>
+          <div class="stat"><div class="stat-n">100%</div><div class="stat-l">Lazy &amp; Auto-Teardown</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="fix-intro">
+        <div class="sec-label">🎯 Senior Interview Question #1</div>
+        <h2>Why Fixtures Beat <code>beforeEach</code> / <code>afterEach</code></h2>
+        <p>Think of <code>beforeEach</code> as an all-you-can-eat buffet prepared for every guest whether they eat it or not. <strong>Fixtures</strong> are à la carte room service: Playwright prepares a fixture <em>only</em> for tests that request it, composes dependencies cleanly, and guarantees teardown runs even when a test fails.</p>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Capability</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);"><code>beforeEach</code> / <code>afterEach</code></th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Playwright Fixtures (<code>base.extend</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Lazy execution</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Runs for every test in file</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Runs ONLY if test destructures it</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Encapsulation</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Setup &amp; teardown split across hooks + shared <code>let</code></td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Setup + teardown live in one function around <code>use()</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Dependencies</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Implicit ordering</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Explicit DAG (fixtures can depend on other fixtures)</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Reusability</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Copy-pasted across spec files</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Imported globally via custom <code>test</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sec" id="fix-anatomy">
+        <div class="sec-label">💻 Code Example</div>
+        <h2>Anatomy of <code>base.extend()</code></h2>
+        <p>Everything <strong>before</strong> <code>await use(value)</code> is setup; everything <strong>after</strong> is teardown—and teardown executes automatically even if the test throws an assertion error.</p>
+        <pre><code>// fixtures/app-fixtures.ts
+import { test as base } from '@playwright/test';
+import { CartPage } from '../pages/CartPage';
+import { CheckoutPage } from '../pages/CheckoutPage';
+
+type AppFixtures = {
+  cartPage: CartPage;
+  checkoutPage: CheckoutPage;
+  seededOrderId: string;
+};
+
+export const test = base.extend&lt;AppFixtures&gt;({
+  cartPage: async ({ page }, use) => {
+    await use(new CartPage(page));
+  },
+
+  checkoutPage: async ({ page }, use) => {
+    await use(new CheckoutPage(page));
+  },
+
+  // Setup + guaranteed teardown in one place
+  seededOrderId: async ({ request }, use) => {
+    const res = await request.post('/api/orders', { data: { sku: 'SKU-1', qty: 1 } });
+    const { orderId } = await res.json();
+
+    await use(orderId); // &lt;-- Test runs here!
+
+    // Teardown always runs even if test failed
+    await request.delete(`/api/orders/${orderId}`);
+  },
+});
+
+export { expect } from '@playwright/test';</code></pre>
+      </div>
+
+      <div class="sec" id="fix-worker">
+        <div class="sec-label">🚀 Scale &amp; Performance</div>
+        <h2>Test-Scoped vs. Worker-Scoped Fixtures</h2>
+        <p>By default, fixtures are <strong>test-scoped</strong> (created per test). Add <code>{ scope: 'worker' }</code> to run expensive setup—like creating a unique test user, authenticating, or seeding static catalog data—<strong>once per worker process</strong> instead of 100 times.</p>
+        <pre><code>type WorkerFixtures = {
+  workerAuthFile: string;
+};
+
+export const test = base.extend&lt;{}, WorkerFixtures&gt;({
+  // Notice: worker fixtures CANNOT depend on test-scoped fixtures like { page }!
+  workerAuthFile: [async ({ browser }, use, workerInfo) =&gt; {
+    const id = workerInfo.parallelIndex;
+    const authFile = `playwright/.auth/worker-${id}.json`;
+
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.request.post('/api/auth/login', {
+      data: { email: `worker${id}@example.com`, password: process.env.TEST_PW },
+    });
+    await context.storageState({ path: authFile });
+    await context.close();
+
+    await use(authFile);
+    // Optional cleanup after all tests in this worker finish
+  }, { scope: 'worker' }],
+
+  // Override built-in storageState so every test in this worker reuses workerAuthFile
+  storageState: async ({ workerAuthFile }, use) =&gt; {
+    await use(workerAuthFile);
+  },
+});</code></pre>
+        <div class="note note-warn">
+          <span class="note-i">⚠</span>
+          <p><strong>Rule Interviewers Test:</strong> A <code>worker</code>-scoped fixture can only depend on other <code>worker</code>-scoped fixtures (like <code>browser</code>, <code>playwright</code>, or <code>workerInfo</code>)—never on test-scoped fixtures like <code>page</code> or <code>context</code>.</p>
+        </div>
+      </div>
+
+      <div class="sec" id="fix-parallel-index">
+        <div class="sec-label">⚙️ Parallel Safety</div>
+        <h2>Parallel Isolation with <code>parallelIndex</code></h2>
+        <p>When 4 workers run simultaneously against one staging environment, sharing a single <code>standard_user</code> causes cart collisions (Worker 1 clears the cart while Worker 2 is checking out). Use <code>workerInfo.parallelIndex</code> (always <code>0 .. workers-1</code>) to assign each worker its own dedicated account or tenant!</p>
+        <pre><code>// Worker 0 uses buyer+0@shop.test, Worker 1 uses buyer+1@shop.test, etc.
+const workerEmail = `buyer+${test.info().parallelIndex}@shop.test`;</code></pre>
+      </div>
+
+      <div class="sec" id="fix-auto-options">
+        <div class="sec-label">🔧 Power Features</div>
+        <h2>Auto Fixtures &amp; Configurable Option Fixtures</h2>
+        <p>Need a console-error listener on every test automatically, or a parameterized feature flag per spec file?</p>
+        <pre><code>type ExtraFixtures = {
+  failOnConsoleError: void;
+  userRole: 'guest' | 'vip';
+};
+
+export const test = base.extend&lt;ExtraFixtures&gt;({
+  // Option fixture — configurable with test.use({ userRole: 'vip' })
+  userRole: ['guest', { option: true }],
+
+  // Auto fixture — runs for EVERY test without needing to list it in test({ ... })
+  failOnConsoleError: [async ({ page }, use) =&gt; {
+    const errors: string[] = [];
+    page.on('pageerror', err =&gt; errors.push(err.message));
+
+    await use();
+
+    expect(errors, `Uncaught page errors: ${errors.join(', ')}`).toEqual([]);
+  }, { auto: true }],
+});
+
+// In a spec file:
+test.use({ userRole: 'vip' });</code></pre>
+      </div>
+
+      <div class="sec" id="fix-merge">
+        <div class="sec-label">🧩 Modularity</div>
+        <h2>Composing Fixtures with <code>mergeTests()</code></h2>
+        <p>Large teams avoid a single bloated 1,000-line fixture file by splitting auth, POM, and network-mock fixtures into separate modules and merging them:</p>
+        <pre><code>import { mergeTests, mergeExpects } from '@playwright/test';
+import { test as authTest } from './auth.fixtures';
+import { test as pomTest } from './pom.fixtures';
+import { test as mockTest } from './mock.fixtures';
+
+export const test = mergeTests(authTest, pomTest, mockTest);
+export const expect = mergeExpects(/* custom matchers if any */);</code></pre>
+      </div>
+
+      <div class="sec" id="fix-steps">
+        <div class="sec-label">📊 Reporting</div>
+        <h2><code>test.step()</code> &amp; <code>testInfo</code></h2>
+        <p>Group multi-action flows in HTML Reports and Trace Viewer with <code>test.step()</code>, and attach debug payloads via <code>testInfo</code>:</p>
+        <pre><code>test('completes VIP checkout', async ({ page }, testInfo) => {
+  await test.step('Add product to cart', async () => {
+    await page.goto('/products/laptop');
+    await page.getByRole('button', { name: 'Add to Cart' }).click();
+  });
+
+  await test.step('Submit payment', async () => {
+    await page.goto('/checkout');
+    await page.getByRole('button', { name: 'Pay Now' }).click();
+  });
+
+  await testInfo.attach('order-meta', {
+    body: JSON.stringify({ env: process.env.BASE_URL, worker: testInfo.parallelIndex }),
+    contentType: 'application/json',
+  });
+});</code></pre>
+      </div>
+
+      <div class="sec" id="fix-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Common Mistakes</h2>
+        <ul style="list-style-type: none; padding: 0;">
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Depending on <code>page</code> inside a worker-scoped fixture:</strong> Throws a runtime scope mismatch error.
+            <br>✅ <strong>Use <code>{ browser }</code></strong> inside worker fixtures and close the temporary context before <code>use()</code>.
+          </li>
+          <li style="margin-bottom: 1rem;">
+            ❌ <strong>Using <code>try/finally</code> in every spec for cleanup:</strong> Duplicates teardown boilerplate.
+            <br>✅ <strong>Put cleanup after <code>await use(resource)</code></strong> in a fixture—Playwright runs it reliably even on failure.
+          </li>
+          <li>
+            ❌ <strong>Hardcoding one shared test account across 8 workers:</strong> Causes race conditions on cart/profile state.
+            <br>✅ <strong>Key test users/data by <code>workerInfo.parallelIndex</code></strong> or create fresh users per test via API.
+          </li>
+        </ul>
+      </div>
+
+      <div class="sec" id="fix-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li>Fixtures provide <strong>lazy</strong> initialization, dependency injection, and guaranteed post-<code>use()</code> teardown.</li>
+          <li>Use <code>{ scope: 'worker' }</code> for expensive per-worker auth or DB setup.</li>
+          <li>Use <code>parallelIndex</code> to keep parallel workers isolated on shared staging environments.</li>
+          <li><code>{ auto: true }</code> enforces global checks (console errors, network guards) across all tests automatically.</li>
+          <li><code>mergeTests()</code> composes independent fixture modules cleanly at enterprise scale.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="fix-cheatsheet">
+        <div class="sec-label">📋 Reference</div>
+        <h2>Cheatsheet</h2>
+        <table class="bordered" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+          <thead>
+            <tr>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Goal</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Syntax</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Define custom fixture</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>base.extend&lt;T&gt;({ name: async ({ page }, use) =&gt; { ... } })</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Run once per worker</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>[async ({ browser }, use, workerInfo) =&gt; ..., { scope: 'worker' }]</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Run on every test automatically</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>[async ({ page }, use) =&gt; ..., { auto: true }]</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Configurable option</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>['default', { option: true }]</code> + <code>test.use(...)</code></td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Combine fixture files</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>mergeTests(testA, testB)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>
