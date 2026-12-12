@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { topics } from '../../../data/static/topics';
 import { TopBar } from './TopBar';
 import { Sidebar } from './Sidebar';
 import { Footer } from './Footer';
@@ -10,6 +11,7 @@ export function PageLayout() {
   const topicFile = location.pathname.startsWith('/pages/')
     ? location.pathname.split('/').pop()
     : undefined;
+  const currentTopic = topicFile ? topics.find((t) => t.file === topicFile) : undefined;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
@@ -18,7 +20,13 @@ export function PageLayout() {
         mode="topic"
         onToggleSidebar={() => setIsSidebarOpen(p => !p)}
         topicNavFile={topicFile}
-      />
+      >
+        {currentTopic && (
+          <span className="tb-topic-name">
+            #{currentTopic.number} {currentTopic.title}
+          </span>
+        )}
+      </TopBar>
       {isSidebarOpen && (
         <button
           className="sidebar-overlay"

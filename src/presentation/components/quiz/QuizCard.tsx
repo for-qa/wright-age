@@ -4,6 +4,12 @@ import type { Question } from '../../../core/entities/Question';
 import { seededShuffle } from '../../../core/utils/seededShuffle';
 import { displayQuizOptions, plainQuizOption } from '../../../core/utils/quizOptionText';
 import { submitQuizAnswerUseCase } from '../../../data/di/container';
+import {
+  IconBookOpen,
+  IconCheckCircle,
+  IconLightbulb,
+  IconXCircle,
+} from '../icons/AppIcons';
 
 interface QuizCardProps {
   question: Question;
@@ -125,28 +131,37 @@ export function QuizCard({
 
       {isAnswered && (
         <div className={`quiz-fb ${isCorrect ? 'quiz-fb-correct' : 'quiz-fb-wrong'}`}>
-          {isCorrect ? '✅ Correct! ' : '❌ The answer is '}
-          <span className="quiz-ans">
-            {"ABCD"[shuffledOptions.findIndex(o => o.originalIndex === question.answerIndex)]}:{' '}
-            {plainQuizOption(question.options[question.answerIndex])}
+          <span className="ui-inline-stat" style={{ justifyContent: 'flex-start', marginBottom: 0 }}>
+            {isCorrect ? <IconCheckCircle size={15} /> : <IconXCircle size={15} />}
+            <span>{isCorrect ? 'Correct!' : 'The answer is'}</span>
+            <span className="quiz-ans">
+              {"ABCD"[shuffledOptions.findIndex(o => o.originalIndex === question.answerIndex)]}:{' '}
+              {plainQuizOption(question.options[question.answerIndex])}
+            </span>
           </span>
 
           {question.explanation && (
             <div className="quiz-example">
-              <span className="quiz-example-label">💡 Explanation:</span>
+              <span className="quiz-example-label ui-inline-stat" style={{ justifyContent: 'flex-start', marginBottom: 0 }}>
+                <IconLightbulb size={14} />
+                <span>Explanation:</span>
+              </span>
               <div className="quiz-exp-text" dangerouslySetInnerHTML={{ __html: question.explanation }} />
               {question.section && (
                 <div style={{ marginTop: '0.75rem', fontSize: '13px' }}>
                   {topicFile ? (
                     <Link
                       to={`/pages/${topicFile}`}
+                      className="ui-inline-link"
                       style={{ color: 'var(--blue)', fontWeight: 600, textDecoration: 'none' }}
                     >
-                      📖 Review topic lesson →
+                      <IconBookOpen size={14} />
+                      <span>Review topic lesson →</span>
                     </Link>
                   ) : (
                     <a
                       href={`#${question.section}`}
+                      className="ui-inline-link"
                       style={{ color: 'var(--blue)', fontWeight: 600, textDecoration: 'none' }}
                       onClick={(e) => {
                         e.preventDefault();
@@ -163,7 +178,8 @@ export function QuizCard({
                         }
                       }}
                     >
-                      📖 Read full topic →
+                      <IconBookOpen size={14} />
+                      <span>Read full topic →</span>
                     </a>
                   )}
                 </div>

@@ -11,6 +11,11 @@ import "@fontsource/playfair-display/700.css";
 import "@fontsource/playfair-display/400-italic.css";
 import App from './App';
 import './styles/styles.css';
+import { registerPwaServiceWorker } from './presentation/utils/pwaReload';
+
+registerPwaServiceWorker(() => {
+  window.dispatchEvent(new CustomEvent('pw-sw-update'));
+});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

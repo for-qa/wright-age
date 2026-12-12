@@ -1,4 +1,5 @@
 import { useProgressStore } from '../../store/progressStore';
+import { IconCheckCircle, IconSquare } from '../icons/AppIcons';
 
 interface ProgressTrackerProps {
   topicFile: string;
@@ -17,7 +18,9 @@ export function ProgressTracker({ topicFile }: Readonly<ProgressTrackerProps>) {
           checked={isComplete}
           onChange={(e) => toggleComplete(topicFile, e.target.checked)}
         />
-        <span className="pg-icon">{isComplete ? '✅' : '☐'}</span>
+        <span className="pg-icon">
+          {isComplete ? <IconCheckCircle size={16} /> : <IconSquare size={16} />}
+        </span>
         <span className="pg-text">{isComplete ? 'Completed!' : 'Mark as completed'}</span>
       </label>
     </div>

@@ -8,11 +8,27 @@ import {
   type MasteryStats,
 } from '../../core/use-cases/MuscleMemoryDrillUseCase';
 import { muscleMemoryDrillUseCase } from '../../data/di/container';
+import { handleCodeTextareaKeyDown } from '../utils/codeEditorShortcuts';
 import { codeDrills } from '../../data/static/code-drills';
 import { topics } from '../../data/static/topics';
 import { TopBar } from '../components/layout/TopBar';
 import { Footer } from '../components/layout/Footer';
 import { QuizCard } from '../components/quiz/QuizCard';
+import {
+  IconBookOpen,
+  IconBrain,
+  IconCheckCircle,
+  IconCode,
+  IconEye,
+  IconFlame,
+  IconLightbulb,
+  IconLock,
+  IconRepeat,
+  IconTarget,
+  IconTrophy,
+  IconXCircle,
+  IconZap,
+} from '../components/icons/AppIcons';
 import { useMasteryStore } from '../store/masteryStore';
 
 type GymTab = 'recall' | 'code';
@@ -40,10 +56,16 @@ const CODE_CATEGORIES = [
 ] as const;
 
 const QUEUE_MODES: readonly (readonly [DrillQueueMode, string])[] = [
-  ['weak-first', '🔥 Weak First'],
-  ['unmastered', '🎯 Unmastered'],
-  ['missed-only', '🔁 Missed Only'],
+  ['weak-first', 'Weak First'],
+  ['unmastered', 'Unmastered'],
+  ['missed-only', 'Missed Only'],
 ];
+
+function QueueModeIcon({ mode }: Readonly<{ mode: DrillQueueMode }>) {
+  if (mode === 'weak-first') return <IconFlame size={13} />;
+  if (mode === 'unmastered') return <IconTarget size={13} />;
+  return <IconRepeat size={13} />;
+}
 
 function buildInitialEntries(
   mode: DrillQueueMode,
@@ -69,25 +91,37 @@ function DrillStatsGrid({
         <div className="drill-stat-num" style={{ color: 'var(--green)' }}>
           {stats.lockedCount} / {stats.totalQuestions}
         </div>
-        <div className="drill-stat-label">🔒 Muscle Memory ({stats.masteryPercent}%)</div>
+        <div className="drill-stat-label ui-inline-stat">
+          <IconLock size={13} style={{ color: 'var(--green)' }} />
+          <span>Muscle Memory ({stats.masteryPercent}%)</span>
+        </div>
       </div>
       <div className="drill-stat-card">
         <div className="drill-stat-num" style={{ color: 'var(--amber)' }}>
           {stats.reinforcingCount + stats.learningCount}
         </div>
-        <div className="drill-stat-label">🟡 In Progress (1–2×)</div>
+        <div className="drill-stat-label ui-inline-stat">
+          <span className="ui-dot is-amber" aria-hidden="true" />
+          <span>In Progress (1–2×)</span>
+        </div>
       </div>
       <div className="drill-stat-card">
         <div className="drill-stat-num" style={{ color: 'var(--red)' }}>
           {stats.needsReviewCount}
         </div>
-        <div className="drill-stat-label">🔴 Missed / Weak</div>
+        <div className="drill-stat-label ui-inline-stat">
+          <span className="ui-dot is-red" aria-hidden="true" />
+          <span>Missed / Weak</span>
+        </div>
       </div>
       <div className="drill-stat-card">
         <div className="drill-stat-num" style={{ color: 'var(--blue)' }}>
           {completedDrillsCount} / {codeDrills.length}
         </div>
-        <div className="drill-stat-label">💻 Code Drills Passed</div>
+        <div className="drill-stat-label ui-inline-stat">
+          <IconCode size={13} style={{ color: 'var(--blue)' }} />
+          <span>Code Drills Passed</span>
+        </div>
       </div>
     </section>
   );
@@ -146,7 +180,10 @@ function RecallDrillTab({
     if (queue.length === 0) {
       return (
         <div className="quiz-card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <h3>🎉 No Questions in This Queue!</h3>
+          <h3 className="ui-inline-stat" style={{ justifyContent: 'center' }}>
+            <IconCheckCircle size={18} style={{ color: 'var(--green)' }} />
+            <span>No Questions in This Queue!</span>
+          </h3>
           <p style={{ color: 'var(--ink2)' }}>
             {queueMode === 'missed-only'
               ? 'You currently have zero missed questions waiting for review. Switch to Weak First or Unmastered to keep drilling!'
@@ -166,7 +203,10 @@ function RecallDrillTab({
     if (isSessionComplete) {
       return (
         <div className="quiz-card" style={{ textAlign: 'center', padding: '2rem' }}>
-          <h2>🏆 Drill Session Conquered!</h2>
+          <h2 className="ui-inline-stat" style={{ justifyContent: 'center' }}>
+            <IconTrophy size={20} style={{ color: 'var(--amber)' }} />
+            <span>Drill Session Conquered!</span>
+          </h2>
           <p style={{ color: 'var(--ink2)', marginBottom: '1rem' }}>
             You answered <strong>{sessionCorrect}</strong> card(s) correctly and conquered{' '}
             <strong>{requeuedCount}</strong> re-queued miss(es). Total Muscle Memory:{' '}
@@ -186,14 +226,20 @@ function RecallDrillTab({
     return (
       <div>
         <div className="drill-progress-meta">
-          <span>
-            Card {cursor + 1} of {queue.length}
+          <span className="ui-inline-stat" style={{ marginBottom: 0 }}>
+            <span>
+              Card {cursor + 1} of {queue.length}
+            </span>
             {currentEntry.isRequeued && (
-              <span className="drill-requeue-badge">🔁 Re-queued Miss</span>
+              <span className="drill-requeue-badge ui-inline-stat" style={{ marginBottom: 0 }}>
+                <IconRepeat size={11} />
+                <span>Re-queued Miss</span>
+              </span>
             )}
           </span>
-          <span className="drill-streak-pill">
-            Streak: {currentStreak} / 3 {currentStreak >= 3 ? '🔒' : ''}
+          <span className="drill-streak-pill ui-inline-stat" style={{ marginBottom: 0 }}>
+            <span>Streak: {currentStreak} / 3</span>
+            {currentStreak >= 3 && <IconLock size={12} style={{ color: 'var(--green)' }} />}
           </span>
         </div>
 
@@ -210,9 +256,12 @@ function RecallDrillTab({
               />
             </div>
             <div className="drill-blind-box">
-              <p>
-                <strong>🧠 Think &amp; Speak Aloud First:</strong> Form your answer before looking
-                at options—active recall builds 3× stronger interview memory.
+              <p className="ui-inline-stat" style={{ justifyContent: 'flex-start', alignItems: 'flex-start' }}>
+                <IconBrain size={16} style={{ color: 'var(--blue)', marginTop: 2 }} />
+                <span>
+                  <strong>Think &amp; Speak Aloud First:</strong> Form your answer before looking
+                  at options—active recall builds 3× stronger interview memory.
+                </span>
               </p>
               <button
                 type="button"
@@ -259,10 +308,11 @@ function RecallDrillTab({
             <button
               key={id}
               type="button"
-              className={`interview-pill-btn${queueMode === id ? ' is-active' : ''}`}
+              className={`interview-pill-btn ui-inline-btn${queueMode === id ? ' is-active' : ''}`}
               onClick={() => handleRestart(id, sessionSize)}
             >
-              {label}
+              <QueueModeIcon mode={id} />
+              <span>{label}</span>
             </button>
           ))}
         </div>
@@ -380,7 +430,9 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
                 className={`code-drill-item${isSelected ? ' is-selected' : ''}`}
                 onClick={() => selectCodeDrill(d)}
               >
-                <span className="code-drill-status">{done ? '✅' : `${idx + 1}.`}</span>
+                <span className="code-drill-status">
+                  {done ? <IconCheckCircle size={14} style={{ color: 'var(--green)' }} /> : `${idx + 1}.`}
+                </span>
                 <span className="code-drill-item-title">{d.title}</span>
               </button>
             );
@@ -404,7 +456,9 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
             spellCheck={false}
             value={codeInput}
             onChange={(e) => setCodeInput(e.target.value)}
+            onKeyDown={(e) => handleCodeTextareaKeyDown(e, codeInput, setCodeInput, handleCheckCode)}
           />
+          <div className="editor-shortcut-hint">Tab to indent · Ctrl/Cmd + Enter to check</div>
 
           <div className="code-drill-actions">
             <button type="button" className="quiz-shuffle-btn" onClick={handleCheckCode}>
@@ -412,17 +466,19 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
             </button>
             <button
               type="button"
-              className="interview-pill-btn"
+              className="interview-pill-btn ui-inline-btn"
               onClick={() => setShowHint((h) => !h)}
             >
-              {showHint ? 'Hide Hint' : '💡 Hint'}
+              <IconLightbulb size={13} />
+              <span>{showHint ? 'Hide Hint' : 'Hint'}</span>
             </button>
             <button
               type="button"
-              className="interview-pill-btn"
+              className="interview-pill-btn ui-inline-btn"
               onClick={() => setShowSolution((s) => !s)}
             >
-              {showSolution ? 'Hide Solution' : '👀 Model Solution'}
+              <IconEye size={13} />
+              <span>{showSolution ? 'Hide Solution' : 'Model Solution'}</span>
             </button>
             <button
               type="button"
@@ -445,18 +501,25 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
               className={`quiz-fb ${codeFeedback.passed ? 'quiz-fb-correct' : 'quiz-fb-wrong'}`}
               style={{ marginTop: '0.85rem' }}
             >
-              {codeFeedback.passed ? '✅ ' : '❌ '}
-              {codeFeedback.message}
+              <span className="ui-inline-stat" style={{ justifyContent: 'flex-start', marginBottom: 0 }}>
+                {codeFeedback.passed ? <IconCheckCircle size={15} /> : <IconXCircle size={15} />}
+                <span>{codeFeedback.message}</span>
+              </span>
               {codeFeedback.passed && (
                 <div className="quiz-example">
-                  <span className="quiz-example-label">💡 Why interviewers test this:</span>
+                  <span className="quiz-example-label ui-inline-stat" style={{ justifyContent: 'flex-start', marginBottom: 0 }}>
+                    <IconLightbulb size={14} />
+                    <span>Why interviewers test this:</span>
+                  </span>
                   <div className="quiz-exp-text">{activeDrill.explanation}</div>
                   <div style={{ marginTop: '0.5rem' }}>
                     <Link
                       to={`/pages/${activeDrill.topicFile}`}
+                      className="ui-inline-link"
                       style={{ color: 'var(--blue)', fontWeight: 600, textDecoration: 'none' }}
                     >
-                      📖 Read full lesson →
+                      <IconBookOpen size={14} />
+                      <span>Read full lesson →</span>
                     </Link>
                   </div>
                 </div>
@@ -546,8 +609,9 @@ export function DrillGymPage() {
               <span>Back to Topics</span>
             </Link>
             <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              <Link to="/interview" className="interview-lab-link">
-                🎯 Mock Interview Simulator →
+              <Link to="/interview" className="interview-lab-link ui-inline-link">
+                <IconTarget size={14} />
+                <span>Mock Interview Simulator →</span>
               </Link>
               <button
                 type="button"
@@ -564,7 +628,10 @@ export function DrillGymPage() {
             </div>
           </div>
 
-          <h1>💪 Muscle-Memory Drill Gym</h1>
+          <h1 className="ui-page-heading">
+            <IconZap size={26} className="ui-heading-icon" />
+            <span>Muscle-Memory Drill Gym</span>
+          </h1>
           <p>
             Lock every Playwright concept and syntax pattern into automatic recall. Get a question
             right <strong>3 times in a row</strong> to lock it into Muscle Memory. Miss one, and it
@@ -578,19 +645,21 @@ export function DrillGymPage() {
               type="button"
               role="tab"
               aria-selected={tab === 'recall'}
-              className={`drill-tab-btn${tab === 'recall' ? ' is-active' : ''}`}
+              className={`drill-tab-btn ui-inline-btn${tab === 'recall' ? ' is-active' : ''}`}
               onClick={() => setTab('recall')}
             >
-              🧠 Active-Recall &amp; Re-Queue ({stats.totalQuestions} Qs)
+              <IconBrain size={15} />
+              <span>Active-Recall &amp; Re-Queue ({stats.totalQuestions} Qs)</span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={tab === 'code'}
-              className={`drill-tab-btn${tab === 'code' ? ' is-active' : ''}`}
+              className={`drill-tab-btn ui-inline-btn${tab === 'code' ? ' is-active' : ''}`}
               onClick={() => setTab('code')}
             >
-              💻 Type-the-Code Lab ({codeDrills.length} Drills)
+              <IconCode size={15} />
+              <span>Type-the-Code Lab ({codeDrills.length} Drills)</span>
             </button>
           </div>
 

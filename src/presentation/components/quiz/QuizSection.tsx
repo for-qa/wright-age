@@ -3,6 +3,12 @@ import type { Question } from '../../../core/entities/Question';
 import { seededShuffle } from '../../../core/utils/seededShuffle';
 import { getQuizQuestionsUseCase, submitQuizAnswerUseCase } from '../../../data/di/container';
 import { useMasteryStore } from '../../store/masteryStore';
+import {
+  IconBarChart,
+  IconCheckCircle,
+  IconTrophy,
+  IconXCircle,
+} from '../icons/AppIcons';
 import { QuizCard } from './QuizCard';
 
 interface QuizSectionProps {
@@ -216,8 +222,9 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
 
       <div className={`quiz-score-summary${allAnswered ? ' quiz-score-complete' : ''}`}>
         <div className="quiz-score-header">
-          <span className="quiz-score-title">
-            {allAnswered ? '🎉 Quiz Complete!' : '📊 Score Tracker'}
+          <span className="quiz-score-title ui-inline-stat" style={{ justifyContent: 'flex-start', marginBottom: 0 }}>
+            {allAnswered ? <IconTrophy size={16} /> : <IconBarChart size={16} />}
+            <span>{allAnswered ? 'Quiz Complete!' : 'Score Tracker'}</span>
           </span>
           <span className="quiz-score-progress">
             {totalAnswered} / {totalQuestions} answered
@@ -231,18 +238,18 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
         </div>
         <div className="quiz-score-counts">
           <div className="quiz-score-correct">
-            <span className="quiz-score-icon">✅</span>
+            <span className="quiz-score-icon" style={{ color: 'var(--green)' }}><IconCheckCircle size={16} /></span>
             <span className="quiz-score-label">Correct</span>
             <span className="quiz-score-num">{correctCount}</span>
           </div>
           <div className="quiz-score-wrong">
-            <span className="quiz-score-icon">❌</span>
+            <span className="quiz-score-icon" style={{ color: 'var(--red)' }}><IconXCircle size={16} /></span>
             <span className="quiz-score-label">Wrong</span>
             <span className="quiz-score-num">{wrongCount}</span>
           </div>
           {allAnswered && (
             <div className="quiz-score-pct">
-              <span className="quiz-score-icon">🏆</span>
+              <span className="quiz-score-icon" style={{ color: 'var(--amber)' }}><IconTrophy size={16} /></span>
               <span className="quiz-score-label">Score</span>
               <span className="quiz-score-num">{scorePercent}%</span>
             </div>

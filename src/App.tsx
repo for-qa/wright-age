@@ -6,6 +6,7 @@ import { SkipLink } from './presentation/components/layout/SkipLink';
 const HomePage = lazy(() => import('./presentation/pages/HomePage').then(m => ({ default: m.HomePage })));
 const MockInterviewPage = lazy(() => import('./presentation/pages/MockInterviewPage').then(m => ({ default: m.MockInterviewPage })));
 const DrillGymPage = lazy(() => import('./presentation/pages/DrillGymPage').then(m => ({ default: m.DrillGymPage })));
+const SandboxPage = lazy(() => import('./presentation/pages/SandboxPage').then(m => ({ default: m.SandboxPage })));
 const PageLayout = lazy(() => import('./presentation/components/layout/PageLayout').then(m => ({ default: m.PageLayout })));
 const TopicPage = lazy(() => import('./presentation/pages/TopicPage').then(m => ({ default: m.TopicPage })));
 
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/interview" element={<MockInterviewPage />} />
             <Route path="/drill" element={<DrillGymPage />} />
+            <Route path="/sandbox" element={<SandboxPage />} />
             <Route element={<PageLayout />}>
               <Route path="/pages/:topicFile" element={<TopicPage />} />
             </Route>

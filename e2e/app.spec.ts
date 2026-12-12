@@ -73,4 +73,67 @@ test.describe('Playwright Learning Path', () => {
     await expect(page.getByRole('heading', { level: 1, name: /TypeScript Async/i })).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('#self-test')).toBeVisible();
   });
+
+  test('update and reload app button refreshes cleanly while keeping progress', async ({ page }) => {
+    await page.goto('/#/');
+    await page.evaluate(() => localStorage.setItem('pw-learning-progress', JSON.stringify({ 'pw-why-playwright.html': Date.now() })));
+
+    const reloadBtn = page.getByRole('button', { name: /Update & reload app/i });
+    await expect(reloadBtn).toBeVisible();
+    await Promise.all([
+      page.waitForEvent('load'),
+      reloadBtn.click(),
+    ]);
+
+    await expect(page.getByRole('heading', { name: /Playwright Learning Path/i })).toBeVisible();
+    await expect(page.getByText(/Topics:\s*1 \/ 20/i)).toBeVisible();
+  });
+
+  test('live playwright sandbox demonstrates strict mode violation and passes after loading solution', async ({ page }) => {
+    await page.goto('/#/');
+    await page.getByRole('link', { name: /Live Playwright Sandbox/i }).click();
+    await expect(page.getByRole('heading', { name: /Live Playwright Sandbox/i })).toBeVisible();
+
+    // Starter code on Scenario 1 intentionally triggers a strict mode violation
+    await page.getByRole('button', { name: /Run Test/i }).click();
+    await expect(page.locator('.sandbox-logs-panel').getByText(/strict mode violation/i)).toBeVisible();
+
+    // Load solution and verify real DOM cart count updates to 1 and passes
+    await page.getByRole('button', { name: /Load Solution/i }).click();
+    await page.getByRole('button', { name: /Run Test/i }).click();
+    await expect(page.locator('.sandbox-run-banner').getByText('PASSED')).toBeVisible();
+    await expect(page.locator('.sandbox-cart-pill [data-testid="cart-count"]')).toHaveText('1');
+
+    // Switch to Scenario 4 (iframe frameLocator) and verify it passes against real embedded iframe
+    await page.getByRole('tab', { name: /4\. Payment iframe/i }).click();
+    await page.getByRole('button', { name: /Load Solution/i }).click();
+    await page.getByRole('button', { name: /Run Test/i }).click();
+    await expect(page.locator('.sandbox-run-banner').getByText('PASSED')).toBeVisible();
+    await expect(page.locator('.sandbox-store').getByText('Order Confirmed')).toBeVisible();
+  });
+
+  test('phase groupings, topic topbar title, topic-to-sandbox deep link, and mobile layout alignment hold', async ({ page }) => {
+    await page.goto('/#/');
+    await expect(page.getByText(/Phase 1/i)).toBeVisible();
+    await expect(page.getByText(/Phase 4/i)).toBeVisible();
+    await expect(page.getByRole('link', { name: /#1 Why Playwright in 2026/i }).first()).toBeVisible();
+
+    await page.goto('/#/pages/pw-dom-edge-cases.html');
+    await expect(page.locator('#topbar .tb-topic-name')).toContainText('#12 iframes, Shadow DOM, Files & Dialogs', { timeout: 20_000 });
+
+    const sandboxLink = page.getByRole('link', { name: /4\. Payment iframe/i });
+    await expect(sandboxLink).toBeVisible();
+    await sandboxLink.click();
+    await expect(page.getByRole('heading', { level: 2, name: /4\. Payment iframe/i })).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const url of ['/#/', '/#/pages/pw-dom-edge-cases.html', '/#/sandbox']) {
+      await page.goto(url);
+      await expect(page.locator('#main-content')).toBeVisible({ timeout: 20_000 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    }
+  });
 });

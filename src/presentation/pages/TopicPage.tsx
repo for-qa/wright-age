@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { sandboxScenarios } from '../../data/static/sandbox-scenarios';
 import { topics } from '../../data/static/topics';
 
+import { IconFlask } from '../components/icons/AppIcons';
 import { ProgressTracker } from '../components/navigation/ProgressTracker';
 import { QuizSection } from '../components/quiz/QuizSection';
 import { useSidebar } from '../store/sidebarContext';
@@ -119,6 +121,8 @@ export function TopicPage() {
     );
   }
 
+  const matchingScenarios = sandboxScenarios.filter((sc) => sc.topicFile === topicFile);
+
   return (
     <div className="animate-page-enter" ref={pageRef}>
       <div className="hero" id={heroId || undefined} style={{ position: 'relative' }}>
@@ -126,6 +130,29 @@ export function TopicPage() {
         <ProgressTracker topicFile={topicFile} />
       </div>
       <div dangerouslySetInnerHTML={{ __html: contentHtml }} />
+      {matchingScenarios.length > 0 && (
+        <section className="topic-sandbox-banner" aria-label="Interactive sandbox practice">
+          <div className="topic-sandbox-copy">
+            <span className="topic-sandbox-kicker">Interactive Practice</span>
+            <span className="topic-sandbox-title">
+              Test these concepts live in the in-browser Playwright Sandbox ({matchingScenarios.length}{' '}
+              {matchingScenarios.length === 1 ? 'scenario' : 'scenarios'})
+            </span>
+          </div>
+          <div className="topic-sandbox-links">
+            {matchingScenarios.map((sc) => (
+              <Link
+                key={sc.id}
+                to={`/sandbox?scenario=${sc.id}`}
+                className="topic-sandbox-btn"
+              >
+                <IconFlask size={14} />
+                <span>{sc.title}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       <QuizSection key={topicFile} topicFile={topicFile} />
     </div>
   );

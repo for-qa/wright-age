@@ -10,6 +10,13 @@ import { topics } from '../../data/static/topics';
 import { TopBar } from '../components/layout/TopBar';
 import { Footer } from '../components/layout/Footer';
 import { QuizCard } from '../components/quiz/QuizCard';
+import {
+  IconBarChart,
+  IconBug,
+  IconClock,
+  IconTarget,
+  IconTrophy,
+} from '../components/icons/AppIcons';
 import { useMasteryStore } from '../store/masteryStore';
 
 interface TrackOption {
@@ -133,12 +140,16 @@ export function MockInterviewPage() {
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
               <span>Back to Topics</span>
             </Link>
-            <Link to="/pages/pw-interview-bank.html" className="interview-lab-link">
-              ⚡ Open Spot-the-Bug &amp; Q&amp;A Lab →
+            <Link to="/pages/pw-interview-bank.html" className="interview-lab-link ui-inline-link">
+              <IconBug size={14} />
+              <span>Open Spot-the-Bug &amp; Q&amp;A Lab →</span>
             </Link>
           </div>
 
-          <h1>🎯 Playwright Mock Interview</h1>
+          <h1 className="ui-page-heading">
+            <IconTarget size={26} className="ui-heading-icon" />
+            <span>Playwright Mock Interview</span>
+          </h1>
           <p>
             Simulate a real technical screening across randomized questions, track your timed pace,
             and pinpoint weak topics before your interview.
@@ -191,10 +202,11 @@ export function MockInterviewPage() {
                 </label>
                 {timedMode && (
                   <span
-                    className={`interview-timer-badge${secondsLeft === 0 ? ' is-expired' : ''}`}
+                    className={`interview-timer-badge ui-inline-stat${secondsLeft === 0 ? ' is-expired' : ''}`}
                     aria-live="polite"
                   >
-                    {secondsLeft === 0 ? '⏱ Time up!' : `⏱ ${formatTimer(secondsLeft)}`}
+                    <IconClock size={13} />
+                    <span>{secondsLeft === 0 ? 'Time up!' : formatTimer(secondsLeft)}</span>
                   </span>
                 )}
                 <button
@@ -210,8 +222,9 @@ export function MockInterviewPage() {
 
           <div className="quiz-score-summary" style={{ marginBottom: '1.5rem' }}>
             <div className="quiz-score-header">
-              <span className="quiz-score-title">
-                {isFinished ? `🏆 ${verdict.label}` : '📊 Live Interview Progress'}
+              <span className="quiz-score-title ui-inline-stat">
+                {isFinished ? <IconTrophy size={16} /> : <IconBarChart size={16} />}
+                <span>{isFinished ? verdict.label : 'Live Interview Progress'}</span>
               </span>
               <span className="quiz-score-progress">
                 {summary.answered} / {summary.total} answered · {summary.correct} correct

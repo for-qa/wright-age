@@ -1,0 +1,17 @@
+{
+  "name": "Playwright Learning Path",
+  "short_name": "Playwright Path",
+  "description": "Beginner-to-lead Playwright curriculum, active-recall muscle-memory gym, and interview simulator.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#2EAD33",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
