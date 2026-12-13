@@ -7,6 +7,7 @@ import { topics } from '../../data/static/topics';
 import { TopBar } from '../components/layout/TopBar';
 import { Footer } from '../components/layout/Footer';
 import {
+  IconArrowRight,
   IconBug,
   IconCheckCircle,
   IconCode,
@@ -159,19 +160,19 @@ export function HomePage() {
                         overallQuiz.byTopic[nextTopic.file]?.accuracyPercent !== undefined &&
                         ` (${overallQuiz.byTopic[nextTopic.file].accuracyPercent}% quiz)`}
                     </span>
-                    <span aria-hidden="true">→</span>
+                    <IconArrowRight size={14} className="home-next-arrow" />
                   </Link>
                 </>
               )}
               {weakestTopic && weakestTopic.file !== nextTopic?.file && (
                 <>
                   {nextTopic && <span aria-hidden="true" style={{ color: 'var(--ink3)' }}>·</span>}
-                  <span className="home-next-label" style={{ color: 'var(--amber)' }}>Needs Review</span>
-                  <Link to={`/pages/${weakestTopic.file}`} className="home-next-link" style={{ color: 'var(--amber)' }}>
+                  <span className="home-next-label is-review">Needs Review</span>
+                  <Link to={`/pages/${weakestTopic.file}`} className="home-next-link is-review">
                     <span>
                       #{weakestTopic.number} {weakestTopic.title} ({overallQuiz.byTopic[weakestTopic.file]?.accuracyPercent}%)
                     </span>
-                    <span aria-hidden="true">→</span>
+                    <IconArrowRight size={14} className="home-next-arrow" />
                   </Link>
                 </>
               )}

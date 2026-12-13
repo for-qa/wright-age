@@ -214,6 +214,15 @@ export function IconPlay({ size = 14, className, ...rest }: IconProps) {
   );
 }
 
+export function IconArrowRight({ size = 14, className, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size, className)} {...rest}>
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
 export function IconShoppingBag({ size = 16, className, ...rest }: IconProps) {
   return (
     <svg {...baseProps(size, className)} {...rest}>
