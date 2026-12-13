@@ -231,15 +231,12 @@ test.describe('Playwright Learning Path', () => {
     await expect(topicCard).toContainText(/Visited · Quiz 0\//i);
   });
 
-  test('shows compact profile sign-in button in topbar with toast feedback and zero mobile overflow', async ({ page }) => {
+  test('shows compact profile sign-in button in topbar, aligns mastery tracks, and fits 390px mobile', async ({ page }) => {
     await page.goto('/#/');
 
     const accountBtn = page.getByRole('button', { name: 'Sign in with Google' });
     await expect(accountBtn).toBeVisible();
-    await accountBtn.click();
-
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.locator('.cloud-toast')).toContainText(/Supabase environment keys/i);
 
     const trackTops = await page.locator('.home-mastery-strip .home-progress-track').evaluateAll((els) =>
       els.map((el) => Math.round(el.getBoundingClientRect().top)),
@@ -252,5 +249,36 @@ test.describe('Playwright Learning Path', () => {
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(overflowPx).toBeLessThanOrEqual(1);
+
+    let oauthAuthorizeUrl = '';
+    await page.route('**/rest/v1/rpc/registration_seat_info', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ used: 1, cap: 50, open: true }),
+      }),
+    );
+    await page.route('**/auth/v1/authorize*', (route) => {
+      oauthAuthorizeUrl = route.request().url();
+      return route.fulfill({ status: 200, contentType: 'text/plain', body: 'ok' });
+    });
+
+    await accountBtn.click();
+
+    await expect
+      .poll(async () => {
+        if (oauthAuthorizeUrl) return 'oauth';
+        if ((await page.locator('.cloud-toast').count()) > 0) {
+          const toastText = await page.locator('.cloud-toast').textContent({ timeout: 250 });
+          return toastText?.includes('Supabase environment keys') ? 'toast' : '';
+        }
+        return '';
+      })
+      .toMatch(/^(oauth|toast)$/);
+
+    if (oauthAuthorizeUrl) {
+      expect(oauthAuthorizeUrl).toContain('provider=google');
+      expect(oauthAuthorizeUrl).toContain('code_challenge=');
+    }
   });
 });
