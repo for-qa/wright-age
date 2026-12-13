@@ -433,10 +433,12 @@ export function HomePage() {
                                     : `${summary.totalQuestions} quiz Qs`}
                                 </span>
                               )}
-                              {summary.answeredCount > 0 && (
+                              {summary.answeredCount > 0 ? (
                                 <span className="tc-quiz-coverage">
                                   {summary.answeredCount}/{summary.totalQuestions}
                                 </span>
+                              ) : (
+                                <IconArrowRight size={13} className="tc-arrow" />
                               )}
                             </div>
                             {summary.answeredCount > 0 && (
