@@ -7,6 +7,7 @@ import { IconFlask } from '../components/icons/AppIcons';
 import { ProgressTracker } from '../components/navigation/ProgressTracker';
 import { QuizSection } from '../components/quiz/QuizSection';
 import { useSidebar } from '../store/sidebarContext';
+import { useProgressStore } from '../store/progressStore';
 import { getQuizQuestionsUseCase } from '../../data/di/container';
 import { enhanceCodeBlocks } from '../utils/enhanceCodeBlocks';
 
@@ -30,6 +31,7 @@ export function TopicPage() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const pageRef = useRef<HTMLDivElement>(null);
   const { setSections } = useSidebar();
+  const touchTopic = useProgressStore((s) => s.touchTopic);
 
   const currentTopic = topics.find((t) => t.file === topicFile);
 
@@ -91,6 +93,12 @@ export function TopicPage() {
 
     window.scrollTo(0, 0);
   }, [topicFile, currentTopic, setSections]);
+
+  useEffect(() => {
+    if (!isLoading && topicFile) {
+      touchTopic(topicFile);
+    }
+  }, [isLoading, topicFile, touchTopic]);
 
   useLayoutEffect(() => {
     const root = pageRef.current;

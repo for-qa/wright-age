@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { muscleMemoryDrillUseCase } from '../../data/di/container';
+import { computeOverallQuizProgress } from '../../core/use-cases/TopicQuizProgressUseCase';
+import { getQuizQuestionsUseCase, muscleMemoryDrillUseCase } from '../../data/di/container';
 import { codeDrills } from '../../data/static/code-drills';
 import { topics } from '../../data/static/topics';
 import { TopBar } from '../components/layout/TopBar';
 import { Footer } from '../components/layout/Footer';
 import {
   IconBug,
+  IconCheckCircle,
   IconCode,
   IconFlask,
   IconLock,
@@ -35,14 +37,20 @@ const CURRICULUM_PHASES: readonly CurriculumPhase[] = [
   { id: 'phase-4', label: 'Phase 4', title: 'Enterprise Security, Live Coding & STAR', minNum: 17, maxNum: 20 },
 ];
 
-type TopicFilter = 'all' | 'core' | 'senior';
+type TopicFilter = 'all' | 'core' | 'senior' | 'touched';
 
 function getPhaseTheme(index: number): string {
   return PHASE_THEMES[Math.floor(index / 5) % PHASE_THEMES.length];
 }
 
+function getAccuracyToneColor(percent: number): string {
+  if (percent >= 80) return 'var(--green)';
+  if (percent >= 50) return 'var(--amber)';
+  return 'var(--red)';
+}
+
 export function HomePage() {
-  const { progress } = useProgressStore();
+  const { progress, touchedTopics, quizAnswersByTopic } = useProgressStore();
   const { records, completedCodeDrills } = useMasteryStore();
   const [filter, setFilter] = useState<TopicFilter>('all');
   const [query, setQuery] = useState('');
@@ -50,6 +58,18 @@ export function HomePage() {
   const completedCount = Object.keys(progress.completedTopics).length;
   const totalCount = topics.length;
   const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+  const overallQuiz = useMemo(
+    () =>
+      computeOverallQuizProgress({
+        topics,
+        getQuestionsForTopic: (file) => getQuizQuestionsUseCase.execute(file),
+        answersByTopic: quizAnswersByTopic,
+        touchedTopics,
+        completedTopics: progress.completedTopics,
+      }),
+    [progress.completedTopics, quizAnswersByTopic, touchedTopics],
+  );
 
   const masteryStats = useMemo(
     () => muscleMemoryDrillUseCase.computeStats(topics, records),
@@ -60,8 +80,10 @@ export function HomePage() {
     const q = query.trim().toLowerCase();
     return topics.filter((topic) => {
       const num = Number(topic.number);
+      const summary = overallQuiz.byTopic[topic.file];
       if (filter === 'core' && num > 10) return false;
       if (filter === 'senior' && num <= 10) return false;
+      if (filter === 'touched' && !summary?.isTouched) return false;
       if (!q) return true;
       return (
         topic.title.toLowerCase().includes(q) ||
@@ -70,12 +92,20 @@ export function HomePage() {
         (topic.tags ?? []).some((t) => t.label.toLowerCase().includes(q))
       );
     });
-  }, [filter, query]);
+  }, [filter, overallQuiz.byTopic, query]);
 
   const nextTopic = useMemo(() => {
     if (query.trim()) return null;
+    if (filter === 'all' && overallQuiz.resumeTopicFile) {
+      return topics.find((t) => t.file === overallQuiz.resumeTopicFile) ?? null;
+    }
     return filteredTopics.find((t) => !progress.completedTopics[t.file]) ?? null;
-  }, [filteredTopics, progress.completedTopics, query]);
+  }, [filter, filteredTopics, overallQuiz.resumeTopicFile, progress.completedTopics, query]);
+
+  const weakestTopic = useMemo(() => {
+    if (!overallQuiz.weakestTopicFile) return null;
+    return topics.find((t) => t.file === overallQuiz.weakestTopicFile) ?? null;
+  }, [overallQuiz.weakestTopicFile]);
 
   const phaseGroups = useMemo(() => {
     return CURRICULUM_PHASES.map((phase) => {
@@ -88,14 +118,18 @@ export function HomePage() {
         return n >= phase.minNum && n <= phase.maxNum;
       });
       const doneInPhase = totalInPhase.filter((t) => !!progress.completedTopics[t.file]).length;
+      const activeInPhase = totalInPhase.filter(
+        (t) => overallQuiz.byTopic[t.file]?.status === 'in-progress',
+      ).length;
       return {
         phase,
         topics: phaseTopics,
         totalCount: totalInPhase.length,
         doneCount: doneInPhase,
+        activeCount: activeInPhase,
       };
     }).filter((g) => g.topics.length > 0);
-  }, [filteredTopics, progress.completedTopics]);
+  }, [filteredTopics, overallQuiz.byTopic, progress.completedTopics]);
 
   return (
     <div className="home-container home-canvas">
@@ -114,11 +148,63 @@ export function HomePage() {
           {totalCount > 0 && (
             <div className="home-mastery-strip">
               <div className="home-mastery-box">
-                <div style={{ fontSize: '12px', fontFamily: 'var(--sans)', fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: 'var(--ink3)', marginBottom: '0.35rem' }}>
-                  Topics: {completedCount} / {totalCount} ({progressPercent}%)
+                <div className="ui-inline-stat">
+                  <span>
+                    Topics: {completedCount} / {totalCount} ({progressPercent}%)
+                  </span>
+                  {overallQuiz.inProgressTopicCount > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span style={{ color: 'var(--blue)' }}>
+                        {overallQuiz.inProgressTopicCount} active
+                      </span>
+                    </>
+                  )}
                 </div>
-                <div style={{ height: 6, background: 'var(--surface2)', borderRadius: 3, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${progressPercent}%`, background: 'var(--green)', borderRadius: 3, transition: 'width 0.4s ease' }} />
+                <div className="home-progress-track">
+                  <div
+                    className="home-progress-fill"
+                    style={{ width: `${progressPercent}%`, background: 'var(--green)' }}
+                  />
+                  <div
+                    className="home-progress-fill"
+                    style={{
+                      width: `${Math.round((overallQuiz.inProgressTopicCount / totalCount) * 100)}%`,
+                      background: 'var(--blue)',
+                      opacity: 0.72,
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="home-mastery-box" data-testid="home-quiz-accuracy-box">
+                <div className="ui-inline-stat">
+                  <IconCheckCircle
+                    size={13}
+                    style={{
+                      color:
+                        overallQuiz.totalAnswered > 0
+                          ? getAccuracyToneColor(overallQuiz.correctPercent)
+                          : 'var(--ink3)',
+                    }}
+                  />
+                  <span>
+                    Quiz Accuracy:{' '}
+                    <strong>{overallQuiz.correctPercent}%</strong>
+                    {' '}({overallQuiz.totalCorrect}/{overallQuiz.totalAnswered}
+                    {overallQuiz.totalQuestions > 0 ? ` of ${overallQuiz.totalQuestions} Qs` : ''})
+                  </span>
+                </div>
+                <div className="home-progress-track">
+                  <div
+                    className="home-progress-fill"
+                    style={{
+                      width: `${overallQuiz.totalAnswered > 0 ? overallQuiz.correctPercent : 0}%`,
+                      background:
+                        overallQuiz.totalAnswered > 0
+                          ? getAccuracyToneColor(overallQuiz.correctPercent)
+                          : 'var(--border)',
+                    }}
+                  />
                 </div>
               </div>
               <div className="home-mastery-box">
@@ -133,22 +219,46 @@ export function HomePage() {
                     Drills: {completedCodeDrills.length}/{codeDrills.length}
                   </span>
                 </div>
-                <div style={{ height: 6, background: 'var(--surface2)', borderRadius: 3, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${masteryStats.masteryPercent}%`, background: 'var(--blue)', borderRadius: 3, transition: 'width 0.4s ease' }} />
+                <div className="home-progress-track">
+                  <div
+                    className="home-progress-fill"
+                    style={{ width: `${masteryStats.masteryPercent}%`, background: 'var(--blue)' }}
+                  />
                 </div>
               </div>
             </div>
           )}
 
-          {nextTopic && (
+          {(nextTopic || weakestTopic) && (
             <div className="home-next-banner">
-              <span className="home-next-label">
-                {completedCount === 0 ? 'Recommended Start' : 'Continue Learning'}
-              </span>
-              <Link to={`/pages/${nextTopic.file}`} className="home-next-link">
-                <span>#{nextTopic.number} {nextTopic.title}</span>
-                <span aria-hidden="true">→</span>
-              </Link>
+              {nextTopic && (
+                <>
+                  <span className="home-next-label">
+                    {overallQuiz.touchedTopicCount === 0 ? 'Recommended Start' : 'Continue Learning'}
+                  </span>
+                  <Link to={`/pages/${nextTopic.file}`} className="home-next-link">
+                    <span>
+                      #{nextTopic.number} {nextTopic.title}
+                      {overallQuiz.byTopic[nextTopic.file]?.accuracyPercent !== null &&
+                        overallQuiz.byTopic[nextTopic.file]?.accuracyPercent !== undefined &&
+                        ` (${overallQuiz.byTopic[nextTopic.file].accuracyPercent}% quiz)`}
+                    </span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </>
+              )}
+              {weakestTopic && weakestTopic.file !== nextTopic?.file && (
+                <>
+                  {nextTopic && <span aria-hidden="true" style={{ color: 'var(--ink3)' }}>·</span>}
+                  <span className="home-next-label" style={{ color: 'var(--amber)' }}>Needs Review</span>
+                  <Link to={`/pages/${weakestTopic.file}`} className="home-next-link" style={{ color: 'var(--amber)' }}>
+                    <span>
+                      #{weakestTopic.number} {weakestTopic.title} ({overallQuiz.byTopic[weakestTopic.file]?.accuracyPercent}%)
+                    </span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </>
+              )}
             </div>
           )}
 
@@ -203,6 +313,13 @@ export function HomePage() {
               >
                 Senior &amp; Interview (11–20)
               </button>
+              <button
+                type="button"
+                className={`interview-pill-btn${filter === 'touched' ? ' is-active' : ''}`}
+                onClick={() => setFilter('touched')}
+              >
+                Started ({overallQuiz.touchedTopicCount})
+              </button>
             </fieldset>
             <input
               type="search"
@@ -215,7 +332,7 @@ export function HomePage() {
           </div>
 
           <div key={filter} className="home-phase-list tab-panel-animate">
-            {phaseGroups.map(({ phase, topics: groupTopics, totalCount: phaseTotal, doneCount }) => (
+            {phaseGroups.map(({ phase, topics: groupTopics, totalCount: phaseTotal, doneCount, activeCount }) => (
               <section key={phase.id} className="home-phase-group" aria-labelledby={`heading-${phase.id}`}>
                 <div className="home-phase-header">
                   <div className="home-phase-title-row">
@@ -224,23 +341,39 @@ export function HomePage() {
                   </div>
                   <span className="home-phase-count">
                     {doneCount}/{phaseTotal} completed
+                    {activeCount > 0 ? ` · ${activeCount} in progress` : ''}
                   </span>
                 </div>
                 <div className="topic-grid">
                   {groupTopics.map((topic) => {
                     const originalIndex = topics.findIndex((t) => t.file === topic.file);
+                    const summary = overallQuiz.byTopic[topic.file];
                     const isComplete = !!progress.completedTopics[topic.file];
+                    const isTouched = summary?.status === 'in-progress';
+                    const cardClass = [
+                      'topic-card',
+                      getPhaseTheme(originalIndex),
+                      isComplete ? 'is-completed' : '',
+                      isTouched ? 'is-touched' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ');
                     return (
                       <Link
                         key={topic.file}
                         to={`/pages/${topic.file}`}
-                        className={`topic-card ${getPhaseTheme(originalIndex)}`}
+                        className={cardClass}
                         style={{ position: 'relative' }}
                       >
                         {isComplete && (
                           <div className="tc-completed-badge" aria-label="Completed">
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                           </div>
+                        )}
+                        {!isComplete && isTouched && (
+                          <span className="tc-touched-badge" aria-label="In progress">
+                            In Progress
+                          </span>
                         )}
                         <div className="tc-num">
                           <span className="tc-num-badge">{topic.number}</span>
@@ -255,6 +388,42 @@ export function HomePage() {
                             ))}
                           </div>
                         )}
+                        {summary && summary.totalQuestions > 0 && (
+                          <div className="tc-quiz-foot">
+                            <div className="tc-quiz-meta">
+                              {summary.answeredCount > 0 ? (
+                                <span
+                                  className="tc-quiz-score"
+                                  style={{ color: getAccuracyToneColor(summary.accuracyPercent ?? 0) }}
+                                >
+                                  Quiz: {summary.accuracyPercent}% correct ({summary.correctCount}/{summary.answeredCount})
+                                </span>
+                              ) : (
+                                <span className="tc-quiz-empty">
+                                  {isTouched
+                                    ? `Visited · Quiz 0/${summary.totalQuestions}`
+                                    : `${summary.totalQuestions} quiz Qs`}
+                                </span>
+                              )}
+                              {summary.answeredCount > 0 && (
+                                <span className="tc-quiz-coverage">
+                                  {summary.answeredCount}/{summary.totalQuestions}
+                                </span>
+                              )}
+                            </div>
+                            {summary.answeredCount > 0 && (
+                              <div className="tc-quiz-bar">
+                                <div
+                                  className="tc-quiz-bar-fill"
+                                  style={{
+                                    width: `${summary.coveragePercent}%`,
+                                    background: getAccuracyToneColor(summary.accuracyPercent ?? 0),
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </Link>
                     );
                   })}
@@ -264,7 +433,9 @@ export function HomePage() {
           </div>
           {filteredTopics.length === 0 && (
             <p style={{ textAlign: 'center', color: 'var(--ink3)', marginTop: '2rem' }}>
-              No topics match "{query}". Try clearing the search filter.
+              {filter === 'touched' && !query.trim()
+                ? 'No topics started yet. Open any lesson or answer a quiz to see your active topics here.'
+                : `No topics match "${query}". Try clearing the search filter.`}
             </p>
           )}
         </main>

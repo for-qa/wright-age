@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { summarizeSingleTopic } from '../../../core/use-cases/TopicQuizProgressUseCase';
+import { getQuizQuestionsUseCase } from '../../../data/di/container';
 import { topics } from '../../../data/static/topics';
+import { useProgressStore } from '../../store/progressStore';
 import { useThemeStore } from '../../store/themeStore';
 import { forceAppUpdateAndReload } from '../../utils/pwaReload';
 import { PlaywrightLogo } from '../icons/AppIcons';
+import { CloudUserChip } from '../cloud/CloudUserChip';
 
 interface TopBarProps {
   readonly mode?: 'home' | 'topic';
@@ -120,9 +124,20 @@ function getTopbarClass(mode: TopBarProps['mode']): string {
 
 export function TopBar({ mode = 'home', onToggleSidebar, children, topicNavFile }: TopBarProps) {
   const { theme, toggleTheme } = useThemeStore();
+  const { progress, quizAnswersByTopic } = useProgressStore();
   const { topicFile } = useParams<{ topicFile: string }>();
   const [isUpdating, setIsUpdating] = useState(false);
   const [hasUpdate, setHasUpdate] = useState(false);
+
+  const topicQuizProgress = useMemo(() => {
+    if (!topicFile) return null;
+    const questions = getQuizQuestionsUseCase.execute(topicFile);
+    if (questions.length === 0) return null;
+    return summarizeSingleTopic(topicFile, questions, quizAnswersByTopic[topicFile] ?? {});
+  }, [quizAnswersByTopic, topicFile]);
+
+  const completedTopicsCount = Object.keys(progress.completedTopics).length;
+  const completedTopicsPct = topics.length > 0 ? Math.round((completedTopicsCount / topics.length) * 100) : 0;
 
   useEffect(() => {
     const onSwUpdate = () => setHasUpdate(true);
@@ -174,8 +189,34 @@ export function TopBar({ mode = 'home', onToggleSidebar, children, topicNavFile 
       {/* Compact prev/next topic navigation (mobile header bar only) */}
       {showTopicNav && <CompactTopicNav prevTopic={prevTopic} nextTopic={nextTopic} />}
 
-      {/* App Update/Reload + Theme toggle — always on the far right */}
+      {mode === 'topic' && (
+        <div
+          className="tb-progress"
+          title={
+            topicQuizProgress && topicQuizProgress.answeredCount > 0
+              ? `Topic quiz accuracy: ${topicQuizProgress.correctCount}/${topicQuizProgress.answeredCount} (${topicQuizProgress.accuracyPercent}%)`
+              : `Completed ${completedTopicsCount} of ${topics.length} topics`
+          }
+        >
+          <span className="tb-prog-bar" aria-hidden="true">
+            <span
+              className="tb-prog-fill"
+              style={{
+                width: `${topicQuizProgress && topicQuizProgress.answeredCount > 0 ? topicQuizProgress.coveragePercent : completedTopicsPct}%`,
+              }}
+            />
+          </span>
+          <span className="tb-prog-text">
+            {topicQuizProgress && topicQuizProgress.answeredCount > 0
+              ? `Quiz ${topicQuizProgress.accuracyPercent}% (${topicQuizProgress.correctCount}/${topicQuizProgress.answeredCount})`
+              : `${completedTopicsCount}/${topics.length} done`}
+          </span>
+        </div>
+      )}
+
+      {/* Account/Backup + App Update/Reload + Theme toggle — always on the far right */}
       <div className="tb-actions">
+        <CloudUserChip />
         <RefreshAppBtn
           isUpdating={isUpdating}
           hasUpdate={hasUpdate}

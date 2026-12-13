@@ -5,6 +5,7 @@ import {
   recordQuestionOutcome,
 } from '../../core/use-cases/MuscleMemoryDrillUseCase';
 import { masteryRepository } from '../../data/di/container';
+import { notifyLearningWrite } from '../../data/cloud/cloudEvents';
 
 interface MasteryState {
   records: MasteryMap;
@@ -12,6 +13,7 @@ interface MasteryState {
   recordAnswer: (topicFile: string, questionText: string, isCorrect: boolean) => void;
   markCodeDrillDone: (drillId: string) => void;
   resetMastery: () => void;
+  hydrateFromStorage: () => void;
 }
 
 export const useMasteryStore = create<MasteryState>((set) => ({
@@ -22,6 +24,7 @@ export const useMasteryStore = create<MasteryState>((set) => ({
       const id = buildMasteryQuestionId(topicFile, questionText);
       const next = recordQuestionOutcome(state.records, id, isCorrect);
       masteryRepository.saveMastery(next);
+      notifyLearningWrite('mastery');
       return { records: next };
     }),
   markCodeDrillDone: (drillId) =>
@@ -29,10 +32,18 @@ export const useMasteryStore = create<MasteryState>((set) => ({
       if (state.completedCodeDrills.includes(drillId)) return state;
       const next = [...state.completedCodeDrills, drillId];
       masteryRepository.saveCompletedCodeDrills(next);
+      notifyLearningWrite('drills');
       return { completedCodeDrills: next };
     }),
   resetMastery: () => {
     masteryRepository.resetAll();
     set({ records: {}, completedCodeDrills: [] });
+    notifyLearningWrite('mastery');
+  },
+  hydrateFromStorage: () => {
+    set({
+      records: masteryRepository.getMastery(),
+      completedCodeDrills: masteryRepository.getCompletedCodeDrills(),
+    });
   },
 }));

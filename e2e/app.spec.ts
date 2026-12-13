@@ -194,12 +194,85 @@ test.describe('Playwright Learning Path', () => {
     const page3Questions = await readVisibleQuestions();
 
     await page.getByRole('tab', { name: /Page 1: Most Important/i }).click();
-    await page.getByRole('button', { name: /Reshuffle quiz/i }).click();
+    await page.getByRole('button', { name: /Shuffle quiz/i }).click();
     const page1AfterReshuffle = await readVisibleQuestions();
 
     expect(new Set(page1AfterReshuffle)).toEqual(new Set(page1Before));
     for (const qText of page3Questions) {
       expect(page1AfterReshuffle).not.toContain(qText);
     }
+  });
+
+  test('tracks quiz accuracy percentage on topic and home index, highlights touched topics, and resets on clear answers', async ({ page }) => {
+    await page.goto('/#/pages/pw-why-playwright.html');
+    await expect(page.getByRole('heading', { name: /Quick Quiz/i })).toBeVisible({ timeout: 20_000 });
+
+    await page.locator('#self-test .quiz-opt').first().click();
+    await expect(page.locator('.pg-quiz-pill')).toContainText(/Quiz:\s*\d+\/1 correct/i);
+    await expect(page.locator('#topbar .tb-prog-text')).toContainText(/Quiz \d+%/i);
+
+    await page.goto('/#/');
+    const accuracyBox = page.getByTestId('home-quiz-accuracy-box');
+    await expect(accuracyBox).toContainText(/Quiz Accuracy:\s*\d+%\s*\(\d+\/1/i);
+
+    const topicCard = page.locator('.topic-card.is-touched', { hasText: /Why Playwright/i }).first();
+    await expect(topicCard).toBeVisible();
+    await expect(topicCard).toContainText('In Progress');
+    await expect(topicCard).toContainText(/Quiz:\s*\d+% correct \(\d+\/1\)/i);
+
+    await page.getByRole('button', { name: /Started \(1\)/i }).click();
+    await expect(page.locator('.topic-card')).toHaveCount(1);
+
+    await page.goto('/#/pages/pw-why-playwright.html');
+    await page.getByRole('button', { name: /Clear saved quiz answers/i }).click();
+
+    await page.goto('/#/');
+    await expect(accuracyBox).toContainText(/Quiz Accuracy:\s*0%\s*\(0\/0/i);
+    await expect(topicCard).toContainText(/Visited · Quiz 0\//i);
+  });
+
+  test('opens Account & Backup modal from topbar, restores JSON backup, and fits mobile 390px', async ({ page }) => {
+    await page.goto('/#/');
+
+    const accountBtn = page.locator('#topbar .tb-account-btn');
+    await expect(accountBtn).toBeVisible();
+    await accountBtn.click();
+
+    const dialog = page.getByRole('dialog', { name: /Account & Progress Backup/i });
+    await expect(dialog).toBeVisible();
+
+    const backupPayload = JSON.stringify({
+      app: 'wright-age',
+      schemaVersion: 1,
+      exportedAt: '2026-12-13T12:00:00.000Z',
+      progress: {
+        completedTopics: { 'pw-why-playwright.html': 1700000000 },
+        touchedTopics: { 'pw-why-playwright.html': 1700000001 },
+      },
+      quizAnswers: {},
+      mastery: { records: {}, completedCodeDrills: [] },
+      prefs: { theme: 'dark' },
+    });
+
+    await dialog
+      .locator('input[type="file"]')
+      .setInputFiles({
+        name: 'wright-age-backup.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(backupPayload, 'utf-8'),
+      });
+
+    await page.getByRole('button', { name: 'Close account modal' }).click();
+    await expect(dialog).toBeHidden();
+
+    const completedCard = page.locator('.topic-card', { hasText: 'Why Playwright in 2026' });
+    await expect(completedCard).toHaveClass(/is-completed/);
+    await expect(page.locator('.home-mastery-strip')).toContainText(/Topics:\s*1\s*\//);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const overflowPx = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflowPx).toBeLessThanOrEqual(1);
   });
 });

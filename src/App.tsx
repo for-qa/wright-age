@@ -1,6 +1,16 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { SidebarProvider } from './presentation/store/sidebarContext';
+import { CloudSessionProvider } from './presentation/store/cloudContext';
+import { useProgressStore } from './presentation/store/progressStore';
+import { useMasteryStore } from './presentation/store/masteryStore';
+import { useThemeStore } from './presentation/store/themeStore';
+import {
+  CLOUD_PROGRESS_APPLIED_EVENT,
+  CLOUD_TOAST_EVENT,
+  type CloudToastDetail,
+} from './data/cloud/cloudEvents';
+import { startCloudSyncRuntime } from './data/cloud/cloudSync';
 import { SkipLink } from './presentation/components/layout/SkipLink';
 
 const HomePage = lazy(() => import('./presentation/pages/HomePage').then(m => ({ default: m.HomePage })));
@@ -50,24 +60,75 @@ function ScrollManager() {
   return null;
 }
 
+function CloudRuntimeBridge() {
+  const [toast, setToast] = useState<CloudToastDetail | null>(null);
+
+  useEffect(() => {
+    const stopSync = startCloudSyncRuntime();
+
+    const onApplied = () => {
+      useProgressStore.getState().hydrateFromStorage();
+      useMasteryStore.getState().hydrateFromStorage();
+      useThemeStore.getState().hydrateFromStorage();
+    };
+
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+    const onToast = (e: Event) => {
+      const detail = (e as CustomEvent<CloudToastDetail>).detail;
+      if (!detail?.message) return;
+      setToast(detail);
+      if (hideTimer !== null) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => setToast(null), 4200);
+    };
+
+    window.addEventListener(CLOUD_PROGRESS_APPLIED_EVENT, onApplied);
+    window.addEventListener(CLOUD_TOAST_EVENT, onToast);
+    return () => {
+      stopSync();
+      window.removeEventListener(CLOUD_PROGRESS_APPLIED_EVENT, onApplied);
+      window.removeEventListener(CLOUD_TOAST_EVENT, onToast);
+      if (hideTimer !== null) clearTimeout(hideTimer);
+    };
+  }, []);
+
+  if (!toast) return null;
+
+  return (
+    <div className={`cloud-toast is-${toast.tone}`} role="status" aria-live="polite">
+      <span>{toast.message}</span>
+      <button
+        type="button"
+        className="cloud-toast-close"
+        onClick={() => setToast(null)}
+        aria-label="Dismiss notification"
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
+
 export default function App() {
   return (
-    <HashRouter>
-      <SkipLink />
-      <ScrollManager />
-      <SidebarProvider>
-        <Suspense fallback={<LoadingFallback />}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/interview" element={<MockInterviewPage />} />
-            <Route path="/drill" element={<DrillGymPage />} />
-            <Route path="/sandbox" element={<SandboxPage />} />
-            <Route element={<PageLayout />}>
-              <Route path="/pages/:topicFile" element={<TopicPage />} />
-            </Route>
-          </Routes>
-        </Suspense>
-      </SidebarProvider>
-    </HashRouter>
+    <CloudSessionProvider>
+      <HashRouter>
+        <CloudRuntimeBridge />
+        <SkipLink />
+        <ScrollManager />
+        <SidebarProvider>
+          <Suspense fallback={<LoadingFallback />}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/interview" element={<MockInterviewPage />} />
+              <Route path="/drill" element={<DrillGymPage />} />
+              <Route path="/sandbox" element={<SandboxPage />} />
+              <Route element={<PageLayout />}>
+                <Route path="/pages/:topicFile" element={<TopicPage />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </SidebarProvider>
+      </HashRouter>
+    </CloudSessionProvider>
   );
 }

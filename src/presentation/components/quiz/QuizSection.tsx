@@ -6,6 +6,7 @@ import {
 } from '../../../core/use-cases/BuildTieredTopicQuizUseCase';
 import { getQuizQuestionsUseCase, submitQuizAnswerUseCase } from '../../../data/di/container';
 import { useMasteryStore } from '../../store/masteryStore';
+import { useProgressStore } from '../../store/progressStore';
 import {
   IconBarChart,
   IconCheckCircle,
@@ -19,7 +20,9 @@ interface QuizSectionProps {
 }
 
 /** question HTML → selected option originalIndex */
-type AnswerMap = Record<string, number>;
+type AnswerMap = Readonly<Record<string, number>>;
+
+const EMPTY_ANSWERS: AnswerMap = {};
 
 function newQuizSeed(): string {
   const buf = new Uint32Array(1);
@@ -29,10 +32,6 @@ function newQuizSeed(): string {
 
 function shuffleStorageKey(topicFile: string): string {
   return `quiz-shuffle:${topicFile}`;
-}
-
-function answersStorageKey(topicFile: string): string {
-  return `quiz-answers:${topicFile}`;
 }
 
 function questionKey(q: Question): string {
@@ -51,36 +50,6 @@ function readStoredSeed(topicFile: string): string | null {
 function writeStoredSeed(topicFile: string, seed: string): void {
   try {
     localStorage.setItem(shuffleStorageKey(topicFile), seed);
-  } catch {
-    /* private mode / quota — ignore */
-  }
-}
-
-function readStoredAnswers(topicFile: string): AnswerMap {
-  try {
-    const raw = localStorage.getItem(answersStorageKey(topicFile));
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const out: AnswerMap = {};
-    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
-      if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
-        out[key] = value;
-      }
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-function writeStoredAnswers(topicFile: string, answers: AnswerMap): void {
-  try {
-    if (Object.keys(answers).length === 0) {
-      localStorage.removeItem(answersStorageKey(topicFile));
-    } else {
-      localStorage.setItem(answersStorageKey(topicFile), JSON.stringify(answers));
-    }
   } catch {
     /* private mode / quota — ignore */
   }
@@ -158,9 +127,14 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
   );
   const [shuffleSeed, setShuffleSeed] = useState<string>(() => getOrCreateInitialSeed(topicFile));
   const [activePageIndex, setActivePageIndex] = useState<number>(0);
-  const [answers, setAnswers] = useState<AnswerMap>(() => readStoredAnswers(topicFile));
   const [answersEpoch, setAnswersEpoch] = useState(0);
   const sectionRef = useRef<HTMLDivElement>(null);
+
+  const answers = useProgressStore((s) => s.quizAnswersByTopic[topicFile] ?? EMPTY_ANSWERS);
+  const saveQuizAnswer = useProgressStore((s) => s.saveQuizAnswer);
+  const clearQuizAnswers = useProgressStore((s) => s.clearQuizAnswers);
+  const isTopicCompleted = useProgressStore((s) => !!s.progress.completedTopics[topicFile]);
+  const toggleComplete = useProgressStore((s) => s.toggleComplete);
 
   const tieredQuiz = useMemo(
     () => buildTieredTopicQuiz(bank, shuffleSeed),
@@ -183,14 +157,9 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
       const key = questionKey(q);
       const isCorrect = submitQuizAnswerUseCase.execute(q, selectedOriginalIdx);
       recordAnswer(topicFile, q.question, isCorrect);
-      setAnswers((prev) => {
-        if (Object.hasOwn(prev, key)) return prev;
-        const next = { ...prev, [key]: selectedOriginalIdx };
-        writeStoredAnswers(topicFile, next);
-        return next;
-      });
+      saveQuizAnswer(topicFile, key, selectedOriginalIdx);
     },
-    [recordAnswer, topicFile],
+    [recordAnswer, saveQuizAnswer, topicFile],
   );
 
   const handleShuffle = useCallback(() => {
@@ -200,10 +169,9 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
   }, [topicFile]);
 
   const handleClearAnswers = useCallback(() => {
-    writeStoredAnswers(topicFile, {});
-    setAnswers({});
+    clearQuizAnswers(topicFile);
     setAnswersEpoch((n) => n + 1);
-  }, [topicFile]);
+  }, [clearQuizAnswers, topicFile]);
 
   const handleSelectPage = useCallback((idx: number, shouldScroll = false) => {
     setActivePageIndex(idx);
@@ -217,8 +185,8 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
   const totalAnswered = correctCount + wrongCount;
   const totalQuestions = activeQuestions.length;
   const allAnswered = totalAnswered === totalQuestions;
+  const accuracyPercent = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
   const scorePercent = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
-  const isShuffled = shuffleSeed !== null;
   const hasAnswers = Object.keys(answers).length > 0;
   const hasMultiplePages = pages.length > 1;
 
@@ -231,9 +199,9 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
             type="button"
             className="quiz-shuffle-btn"
             onClick={handleShuffle}
-            aria-label={isShuffled ? 'Reshuffle quiz questions and options' : 'Shuffle quiz questions and options'}
+            aria-label="Shuffle quiz questions and options"
           >
-            {isShuffled ? 'Reshuffle' : 'Shuffle'}
+            Shuffle
           </button>
           <button
             type="button"
@@ -269,7 +237,7 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
       <p>
         Test yourself right here — click any option to check your answer.
         {' '}Most important questions stay on Page 1, and same-pattern questions stay on the last page.
-        {' '}Clicking Reshuffle only mixes questions inside their own page, and your answers stay saved.
+        {' '}Clicking Shuffle only mixes questions inside their own page, and your answers stay saved.
       </p>
       {hasMultiplePages && (
         <div className="quiz-pagination-header">
@@ -330,6 +298,7 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
           </span>
           <span className="quiz-score-progress">
             {totalAnswered} / {totalQuestions} answered
+            {totalAnswered > 0 ? ` · ${accuracyPercent}% correct` : ''}
           </span>
         </div>
         <div className="quiz-score-bar-bg">
@@ -355,6 +324,16 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
               <span className="quiz-score-label">Score</span>
               <span className="quiz-score-num">{scorePercent}%</span>
             </div>
+          )}
+          {allAnswered && !isTopicCompleted && (
+            <button
+              type="button"
+              className="quiz-shuffle-btn"
+              style={{ marginLeft: 'auto' }}
+              onClick={() => toggleComplete(topicFile, true)}
+            >
+              Mark topic completed ✓
+            </button>
           )}
         </div>
       </div>

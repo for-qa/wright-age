@@ -2,6 +2,7 @@ import { StaticQuizRepository } from '../repositories/StaticQuizRepository';
 import { LocalStorageProgressRepo } from '../repositories/LocalStorageProgressRepo';
 import { LocalStorageThemeRepo } from '../repositories/LocalStorageThemeRepo';
 import { LocalStorageMasteryRepo } from '../repositories/LocalStorageMasteryRepo';
+import { LocalStorageQuizActivityRepo } from '../repositories/LocalStorageQuizActivityRepo';
 
 import { GetQuizQuestionsUseCase } from '../../core/use-cases/GetQuizQuestionsUseCase';
 import { BuildMockInterviewUseCase } from '../../core/use-cases/BuildMockInterviewUseCase';
@@ -14,6 +15,7 @@ const quizRepo = new StaticQuizRepository();
 const progressRepo = new LocalStorageProgressRepo();
 const themeRepo = new LocalStorageThemeRepo();
 const masteryRepo = new LocalStorageMasteryRepo();
+const quizActivityRepo = new LocalStorageQuizActivityRepo();
 
 // Use Cases
 export const getQuizQuestionsUseCase = new GetQuizQuestionsUseCase(quizRepo);
@@ -24,3 +26,4 @@ export const toggleTopicCompleteUseCase = new ToggleTopicCompleteUseCase(progres
 export const themeRepository = themeRepo;
 export const progressRepository = progressRepo;
 export const masteryRepository = masteryRepo;
+export const quizActivityRepository = quizActivityRepo;

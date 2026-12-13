@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CLOUD_SCHEMA_VERSION,
+  containsSecretFields,
+  decideCloudMerge,
+  isEmptyCloudLearning,
+  normalizeCloudMastery,
+  normalizeCloudPrefs,
+  normalizeCloudProgress,
+  normalizeCloudQuizAnswers,
+  payloadTooLarge,
+} from './CloudSyncMergeUseCase';
+
+describe('CloudSyncMergeUseCase', () => {
+  it('aborts writes when cloud schema version is newer than client', () => {
+    const decision = decideCloudMerge({
+      cloud: {
+        schema_version: CLOUD_SCHEMA_VERSION + 1,
+        progress: {},
+        quiz_answers: {},
+        mastery: {},
+        updated_at: '2026-12-13T10:00:00.000Z',
+      },
+      localEmpty: false,
+      cloudEmpty: false,
+      localDirty: true,
+      cloudNewer: true,
+      cloudSchemaVersion: CLOUD_SCHEMA_VERSION + 1,
+    });
+
+    expect(decision).toEqual({
+      action: 'abort_schema',
+      schemaVersion: CLOUD_SCHEMA_VERSION + 1,
+    });
+  });
+
+  it('pushes local learning when cloud row is empty and pulls when local is empty', () => {
+    expect(
+      decideCloudMerge({
+        cloud: null,
+        localEmpty: false,
+        cloudEmpty: true,
+        localDirty: false,
+        cloudNewer: false,
+        cloudSchemaVersion: CLOUD_SCHEMA_VERSION,
+      }),
+    ).toEqual({ action: 'push' });
+
+    expect(
+      decideCloudMerge({
+        cloud: {
+          schema_version: 1,
+          progress: { completedTopics: { 'pw-why-playwright.html': 123 } },
+          quiz_answers: {},
+          mastery: {},
+          updated_at: '2026-12-13T10:00:00.000Z',
+        },
+        localEmpty: true,
+        cloudEmpty: false,
+        localDirty: false,
+        cloudNewer: true,
+        cloudSchemaVersion: CLOUD_SCHEMA_VERSION,
+      }),
+    ).toEqual({ action: 'pull', reason: 'cloud_has_data' });
+  });
+
+  it('detects two-sided conflict when both local and cloud changed', () => {
+    expect(
+      decideCloudMerge({
+        cloud: {
+          schema_version: 1,
+          progress: {},
+          quiz_answers: {},
+          mastery: {},
+          updated_at: '2026-12-13T12:00:00.000Z',
+        },
+        localEmpty: false,
+        cloudEmpty: false,
+        localDirty: true,
+        cloudNewer: true,
+        cloudSchemaVersion: CLOUD_SCHEMA_VERSION,
+      }),
+    ).toEqual({ action: 'conflict' });
+  });
+
+  it('normalizes payloads and rejects secret keys or oversized payloads', () => {
+    const progress = normalizeCloudProgress({
+      completedTopics: { 'a.html': 100, bad: 'x' },
+      touchedTopics: { 'b.html': 200 },
+    });
+    const quiz = normalizeCloudQuizAnswers({
+      'a.html': { 'Q1?': 2, bad: -1 },
+    });
+    const mastery = normalizeCloudMastery({
+      records: { 'a.html::Q1?': { correctStreak: 2, attempts: 3, misses: 1, lastAnsweredAt: 100 } },
+      completedCodeDrills: ['drill-1', 'drill-1'],
+    });
+    expect(progress).toEqual({ completedTopics: { 'a.html': 100 }, touchedTopics: { 'b.html': 200 } });
+    expect(quiz).toEqual({ 'a.html': { 'Q1?': 2 } });
+    expect(mastery.completedCodeDrills).toEqual(['drill-1']);
+    expect(normalizeCloudPrefs({ theme: 'light' })).toEqual({ theme: 'light' });
+    expect(isEmptyCloudLearning(progress, quiz, mastery)).toBe(false);
+    expect(containsSecretFields({ nested: { apiKey: 'sk-123' } })).toBe(true);
+    expect(containsSecretFields({ progress })).toBe(false);
+    expect(payloadTooLarge('a'.repeat(100))).toBe(false);
+  });
+});
