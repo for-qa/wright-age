@@ -10,6 +10,7 @@ import {
 import { muscleMemoryDrillUseCase } from '../../data/di/container';
 import { handleCodeTextareaKeyDown } from '../utils/codeEditorShortcuts';
 import { codeDrills } from '../../data/static/code-drills';
+import { sandboxScenarios } from '../../data/static/sandbox-scenarios';
 import { topics } from '../../data/static/topics';
 import { TopBar } from '../components/layout/TopBar';
 import { Footer } from '../components/layout/Footer';
@@ -369,6 +370,10 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
     () => codeDrills.find((d) => d.id === activeDrillId) ?? codeDrills[0],
     [activeDrillId],
   );
+  const matchingSandbox = useMemo(
+    () => sandboxScenarios.find((s) => s.topicFile === activeDrill.topicFile) ?? null,
+    [activeDrill.topicFile],
+  );
 
   const selectCodeDrill = useCallback((drill: CodeDrill) => {
     setActiveDrillId(drill.id);
@@ -487,6 +492,15 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
             >
               Next Drill →
             </button>
+            {matchingSandbox && (
+              <Link
+                to={`/sandbox?scenario=${matchingSandbox.id}`}
+                className="interview-pill-btn ui-inline-link"
+                style={{ textDecoration: 'none', color: 'var(--green)', borderColor: 'var(--green-border)' }}
+              >
+                <span>Try Live in Sandbox →</span>
+              </Link>
+            )}
           </div>
 
           {showHint && (

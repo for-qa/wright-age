@@ -39,6 +39,10 @@ const TRACK_TOPICS: Record<Exclude<InterviewTrack, 'all'>, readonly string[]> = 
     'pw-auto-wait.html',
     'pw-page-object-model.html',
     'pw-api-hybrid.html',
+    'pw-network-mocking.html',
+    'pw-visual-mobile.html',
+    'pw-trace-debugging.html',
+    'pw-ci-parallel.html',
   ],
   senior: [
     'pw-ci-parallel.html',
@@ -55,6 +59,7 @@ const TRACK_TOPICS: Record<Exclude<InterviewTrack, 'all'>, readonly string[]> = 
   ],
   debugging: [
     'pw-network-mocking.html',
+    'pw-visual-mobile.html',
     'pw-trace-debugging.html',
     'pw-browser-contexts.html',
     'pw-dom-edge-cases.html',
@@ -63,6 +68,47 @@ const TRACK_TOPICS: Record<Exclude<InterviewTrack, 'all'>, readonly string[]> = 
     'pw-ts-live-coding.html',
   ],
 };
+
+function buildTopicBuckets(
+  selectedTopics: readonly Topic[],
+  quizRepo: IQuizRepository,
+  track: InterviewTrack,
+  seed: string,
+): InterviewQuestionItem[][] {
+  const orderedTopics = seededShuffle(selectedTopics, `${seed}-${track}-topics`);
+  const buckets: InterviewQuestionItem[][] = [];
+  for (const topic of orderedTopics) {
+    const qs = quizRepo.getQuestionsForTopic(topic.file);
+    if (qs.length === 0) continue;
+    const items = qs.map((q, idx) => ({
+      id: `${topic.file}::${idx}`,
+      topicFile: topic.file,
+      topicTitle: topic.title,
+      topicNumber: topic.number,
+      question: q,
+    }));
+    buckets.push(seededShuffle(items, `${seed}-${track}-${topic.file}`));
+  }
+  return buckets;
+}
+
+function interleaveRoundRobin(
+  buckets: readonly InterviewQuestionItem[][],
+  count: number,
+): InterviewQuestionItem[] {
+  const stratified: InterviewQuestionItem[] = [];
+  let round = 0;
+  while (stratified.length < count) {
+    const roundItems = buckets
+      .filter((bucket) => round < bucket.length)
+      .map((bucket) => bucket[round]);
+    if (roundItems.length === 0) break;
+    const remaining = count - stratified.length;
+    stratified.push(...roundItems.slice(0, remaining));
+    round += 1;
+  }
+  return stratified;
+}
 
 /** Builds a shuffled, track-filtered mock interview set across Playwright topics. */
 export class BuildMockInterviewUseCase {
@@ -85,21 +131,9 @@ export class BuildMockInterviewUseCase {
       ? topics.filter((t) => allowedFiles.has(t.file))
       : topics;
 
-    const pool: InterviewQuestionItem[] = [];
-    for (const topic of selectedTopics) {
-      const qs = this.quizRepo.getQuestionsForTopic(topic.file);
-      qs.forEach((q, idx) => {
-        pool.push({
-          id: `${topic.file}::${idx}`,
-          topicFile: topic.file,
-          topicTitle: topic.title,
-          topicNumber: topic.number,
-          question: q,
-        });
-      });
-    }
-
-    return seededShuffle(pool, `${seed}-${track}`).slice(0, Math.min(count, pool.length));
+    const buckets = buildTopicBuckets(selectedTopics, this.quizRepo, track, seed);
+    const stratified = interleaveRoundRobin(buckets, count);
+    return seededShuffle(stratified, `${seed}-${track}-order`);
   }
 }
 

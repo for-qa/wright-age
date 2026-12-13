@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Question } from '../../../core/entities/Question';
 import { seededShuffle } from '../../../core/utils/seededShuffle';
-import { displayQuizOptions, plainQuizOption } from '../../../core/utils/quizOptionText';
+import { displayQuizOptions, formatQuizRichText, plainQuizOption } from '../../../core/utils/quizOptionText';
 import { submitQuizAnswerUseCase } from '../../../data/di/container';
 import {
   IconBookOpen,
@@ -89,13 +89,15 @@ export function QuizCard({
 
   const isAnswered = selectedIdx !== null;
   const isCorrect = isAnswered && submitQuizAnswerUseCase.execute(question, selectedIdx);
+  const formattedQuestion = formatQuizRichText(question.question);
+  const formattedExplanation = question.explanation ? formatQuizRichText(question.explanation) : '';
 
   return (
     <div className="quiz-card">
       <div className="quiz-q">
         <span className="quiz-num">Q{index + 1}</span>
         {topicLabel && <span className="quiz-topic-pill">{topicLabel}</span>}
-        <div className="quiz-q-text" dangerouslySetInnerHTML={{ __html: question.question }} />
+        <div className="quiz-q-text" dangerouslySetInnerHTML={{ __html: formattedQuestion }} />
       </div>
 
       <div
@@ -146,7 +148,7 @@ export function QuizCard({
                 <IconLightbulb size={14} />
                 <span>Explanation:</span>
               </span>
-              <div className="quiz-exp-text" dangerouslySetInnerHTML={{ __html: question.explanation }} />
+              <div className="quiz-exp-text" dangerouslySetInnerHTML={{ __html: formattedExplanation }} />
               {question.section && (
                 <div style={{ marginTop: '0.75rem', fontSize: '13px' }}>
                   {topicFile ? (

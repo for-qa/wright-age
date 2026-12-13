@@ -3692,3 +3692,61 @@ hr{border:none;border-top:1px solid var(--border);margin:1.75rem 0}
   font-size: 11px;
   color: var(--ink3);
 }
+
+/* ── ORAL STAR & WHITEBOARD RUBRIC SIMULATOR ── */
+.oral-trainer {
+  margin-top: 0.5rem;
+}
+.oral-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem 1.35rem;
+  background: var(--card-bg);
+}
+[data-theme="dark"] .oral-card {
+  background: var(--surface);
+}
+.oral-checklist {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+[data-theme="dark"] .oral-checklist {
+  background: var(--bg);
+}
+.oral-checklist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.oral-verdict {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink2);
+}
+.oral-signal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.oral-signal-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.oral-signal-item input {
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+}

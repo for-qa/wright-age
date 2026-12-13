@@ -100,14 +100,22 @@ function orderQuestions(bank: readonly Question[], seed: string | null): Questio
   return seededShuffle(bank, `${seed}-questions`);
 }
 
+function getOrCreateInitialSeed(topicFile: string): string {
+  const existing = readStoredSeed(topicFile);
+  if (existing) return existing;
+  const created = newQuizSeed();
+  writeStoredSeed(topicFile, created);
+  return created;
+}
+
 export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
   const bank = useMemo(
     () => getQuizQuestionsUseCase.execute(topicFile) ?? [],
     [topicFile],
   );
-  const [shuffleSeed, setShuffleSeed] = useState<string | null>(() => readStoredSeed(topicFile));
+  const [shuffleSeed, setShuffleSeed] = useState<string>(() => getOrCreateInitialSeed(topicFile));
   const [activeQuestions, setActiveQuestions] = useState<Question[]>(() =>
-    orderQuestions(getQuizQuestionsUseCase.execute(topicFile) ?? [], readStoredSeed(topicFile)),
+    orderQuestions(getQuizQuestionsUseCase.execute(topicFile) ?? [], shuffleSeed),
   );
   const [answers, setAnswers] = useState<AnswerMap>(() => readStoredAnswers(topicFile));
   const [answersEpoch, setAnswersEpoch] = useState(0);
@@ -202,18 +210,16 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
       </h2>
       <p>
         Test yourself on this page — click an option to see if you&apos;re right.
-        {isShuffled
-          ? ' Order is shuffled and saved in this browser until you reshuffle.'
-          : ' Click Shuffle to randomize question and option order (saved until you reshuffle).'}
+        {' '}Question and option order are randomized automatically per browser (click Reshuffle for a new order).
         {' '}Answers stay saved until you clear them.
       </p>
       <div className="quiz-grid">
         {activeQuestions.map((q, idx) => (
           <QuizCard
-            key={`${shuffleSeed ?? 'natural'}-${answersEpoch}-${idx}-${q.question}`}
+            key={`${shuffleSeed}-${answersEpoch}-${idx}-${q.question}`}
             question={q}
             index={idx}
-            shuffleSeed={shuffleSeed ? `${shuffleSeed}-${idx}-${q.question}` : ''}
+            shuffleSeed={`${shuffleSeed}-${idx}-${q.question}`}
             savedSelectedIdx={answers[questionKey(q)] ?? null}
             onAnswer={(selectedOriginalIdx) => handleAnswer(q, selectedOriginalIdx)}
           />

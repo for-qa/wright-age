@@ -24,6 +24,8 @@ export interface CodeDrill {
   readonly solution: string;
   /** Regex patterns (evaluated on whitespace-collapsed code) that must all match for a pass. */
   readonly requiredPatterns: readonly string[];
+  /** Optional ordered regex sequence that must match strictly left-to-right (call order check). */
+  readonly orderedPatterns?: readonly string[];
   readonly hint: string;
   readonly explanation: string;
   readonly topicFile: string;

@@ -155,13 +155,97 @@ export class MuscleMemoryDrillUseCase {
   }
 }
 
-/** Normalizes user code (whitespace & quote style) and checks required Playwright patterns. */
+function hasBalancedDelimiters(code: string): boolean {
+  const stack: string[] = [];
+  const pairs: Record<string, string> = { '(': ')', '{': '}', '[': ']' };
+  const closers = new Set([')', '}', ']']);
+  let inQuote: string | null = null;
+  let i = 0;
+
+  while (i < code.length) {
+    const ch = code[i];
+    if (inQuote) {
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === inQuote) inQuote = null;
+      i += 1;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      inQuote = ch;
+    } else if (pairs[ch]) {
+      stack.push(pairs[ch]);
+    } else if (closers.has(ch) && stack.pop() !== ch) {
+      return false;
+    }
+    i += 1;
+  }
+  return !inQuote && stack.length === 0;
+}
+
+function matchesOrderedSequence(normalized: string, sequence: readonly string[]): boolean {
+  let cursor = 0;
+  for (const patternStr of sequence) {
+    const match = new RegExp(patternStr).exec(normalized.slice(cursor));
+    if (!match) return false;
+    cursor += match.index + match[0].length;
+  }
+  return true;
+}
+
+function hasTsOrJsxSyntax(code: string): boolean {
+  const hasLineModuleOrFixtureProp = code
+    .split('\n')
+    .some((line) => /^(import|export|interface|type)\s|^\w+\s*:\s*async\s*\(/.test(line.trimStart()));
+
+  return (
+    hasLineModuleOrFixtureProp ||
+    /\b(private|public|protected|readonly)\b/.test(code) ||
+    /<\w+[\s/>]/.test(code) ||
+    /\.\w+<\s*\{/.test(code) ||
+    /:\s*(Page|Locator|string|number|boolean|unknown|void)\b/.test(code)
+  );
+}
+
+function validatePlaywrightJsSyntax(code: string): string | null {
+  if (hasTsOrJsxSyntax(code)) return null;
+  try {
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
+      body: string,
+    ) => unknown;
+    const isConfigObjectFragment = /^(retries|use|expect|projects)\s*:/.test(code.trimStart());
+    const source = isConfigObjectFragment ? `return ({\n${code}\n});` : `"use strict";\n${code}`;
+    // Compile-only parse (never invoked) to catch real syntax errors cleanly
+    return typeof new AsyncFunction(source) === 'function' ? null : 'Invalid JavaScript syntax';
+  } catch (err) {
+    return err instanceof Error ? err.message : 'Invalid JavaScript syntax';
+  }
+}
+
+/** Normalizes user code (whitespace & quote style) and checks syntax balance, real JS parsing, patterns, and order. */
 export function evaluateCodeDrill(drill: CodeDrill, userCode: string): CodeDrillResult {
   const trimmed = userCode.trim();
   if (!trimmed || trimmed === drill.starter.trim()) {
     return {
       passed: false,
       feedback: 'Write your Playwright solution in the editor before checking.',
+    };
+  }
+
+  if (!hasBalancedDelimiters(trimmed)) {
+    return {
+      passed: false,
+      feedback: 'Syntax issue: check for an unclosed string quote, parenthesis, brace, or bracket.',
+    };
+  }
+
+  const jsSyntaxError = validatePlaywrightJsSyntax(trimmed);
+  if (jsSyntaxError) {
+    return {
+      passed: false,
+      feedback: `Syntax error: ${jsSyntaxError}`,
     };
   }
 
@@ -180,8 +264,15 @@ export function evaluateCodeDrill(drill: CodeDrill, userCode: string): CodeDrill
     }
   }
 
+  if (drill.orderedPatterns && !matchesOrderedSequence(normalized, drill.orderedPatterns)) {
+    return {
+      passed: false,
+      feedback: `Execution order mismatch — check which Playwright call must happen first. Hint: ${drill.hint}`,
+    };
+  }
+
   return {
     passed: true,
-    feedback: 'Nailed it! Syntax and Playwright pattern verified — locked into muscle memory.',
+    feedback: 'Nailed it! Syntax, execution order, and Playwright pattern verified — locked into muscle memory.',
   };
 }

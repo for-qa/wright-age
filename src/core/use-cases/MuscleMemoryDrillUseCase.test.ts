@@ -101,4 +101,22 @@ describe('MuscleMemoryDrillUseCase', () => {
       );
     }
   });
+
+  it('rejects malformed delimiter syntax and inverted execution order in CodeDrills', () => {
+    const routeDrill = codeDrills.find((d) => d.id === 'drill-route-fulfill')!;
+    expect(
+      evaluateCodeDrill(routeDrill, "await page.route('**/api/payments', (r) => r.fulfill({ status: 500 }); await page.goto('/checkout');").passed,
+    ).toBe(false);
+    expect(
+      evaluateCodeDrill(routeDrill, "await page.goto('/checkout');\nawait page.route('**/api/payments', (r) => r.fulfill({ status: 500 }));").passed,
+    ).toBe(false);
+
+    // Real JS parser rejects malformed object literals even if delimiters balance
+    const badSyntax = evaluateCodeDrill(
+      routeDrill,
+      "await page.route('**/api/payments', (r) => r.fulfill({ status: 500 bad })); await page.goto('/checkout');",
+    );
+    expect(badSyntax.passed).toBe(false);
+    expect(badSyntax.feedback).toMatch(/Syntax error/i);
+  });
 });

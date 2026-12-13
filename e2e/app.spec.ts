@@ -127,7 +127,7 @@ test.describe('Playwright Learning Path', () => {
     await expect(page.getByRole('heading', { level: 2, name: /4\. Payment iframe/i })).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const url of ['/#/', '/#/pages/pw-dom-edge-cases.html', '/#/sandbox']) {
+    for (const url of ['/#/', '/#/pages/pw-dom-edge-cases.html', '/#/sandbox', '/#/interview']) {
       await page.goto(url);
       await expect(page.locator('#main-content')).toBeVisible({ timeout: 20_000 });
       const overflow = await page.evaluate(
@@ -135,5 +135,19 @@ test.describe('Playwright Learning Path', () => {
       );
       expect(overflow).toBeLessThanOrEqual(0);
     }
+  });
+
+  test('mock interview oral STAR & whiteboard rubric trainer grades signals', async ({ page }) => {
+    await page.goto('/#/interview');
+    await page.getByRole('tab', { name: /STAR & Whiteboard Oral Prep/i }).click();
+    await expect(page.getByText(/300 e-commerce tests/i)).toBeVisible();
+
+    const boxes = page.locator('.oral-signal-item input[type="checkbox"]');
+    for (let i = 0; i < 4; i++) {
+      await boxes.nth(i).check();
+    }
+    await expect(page.getByText(/Strong Lead\/Senior Signal/i)).toBeVisible();
+    await page.getByRole('button', { name: /Reveal Senior Model Answer/i }).click();
+    await expect(page.getByText(/Model Lead SDET Spoken Structure/i)).toBeVisible();
   });
 });

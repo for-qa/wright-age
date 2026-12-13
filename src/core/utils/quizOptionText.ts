@@ -81,6 +81,62 @@ export function plainQuizOption(raw: string): string {
   return decodeHtmlEntities(stripHtmlTags(raw)).replace(/\s+/g, ' ').trim();
 }
 
+function escapeInlineCodeHtml(snippet: string): string {
+  return snippet
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+function updateCodeDepth(rawHtml: string, idx: number, depth: number): number {
+  const lowerSlice = rawHtml.slice(idx, idx + 7).toLowerCase();
+  if (lowerSlice.startsWith('<pre') || lowerSlice.startsWith('<code')) return depth + 1;
+  if (lowerSlice.startsWith('</pre>') || lowerSlice.startsWith('</code')) return Math.max(0, depth - 1);
+  return depth;
+}
+
+function consumeInlineBacktick(rawHtml: string, startIdx: number): { html: string; nextIdx: number } | null {
+  const closeIdx = rawHtml.indexOf('`', startIdx + 1);
+  if (closeIdx <= startIdx + 1) return null;
+  const snippet = rawHtml.slice(startIdx + 1, closeIdx);
+  if (snippet.includes('\n')) return null;
+  return { html: `<code>${escapeInlineCodeHtml(snippet)}</code>`, nextIdx: closeIdx + 1 };
+}
+
+/**
+ * Converts Markdown inline backticks (`code`) into <code>code</code> pills
+ * without altering existing HTML tags (e.g. <pre>, <code>).
+ */
+export function formatQuizRichText(rawHtml: string): string {
+  if (!rawHtml.includes('`')) return rawHtml;
+  let out = '';
+  let i = 0;
+  let inCodeDepth = 0;
+
+  while (i < rawHtml.length) {
+    const ch = rawHtml[i];
+    if (ch === '<') {
+      inCodeDepth = updateCodeDepth(rawHtml, i, inCodeDepth);
+      const gtIdx = rawHtml.indexOf('>', i);
+      const end = gtIdx === -1 ? rawHtml.length : gtIdx + 1;
+      out += rawHtml.slice(i, end);
+      i = end;
+      continue;
+    }
+    if (ch === '`' && inCodeDepth === 0) {
+      const converted = consumeInlineBacktick(rawHtml, i);
+      if (converted) {
+        out += converted.html;
+        i = converted.nextIdx;
+        continue;
+      }
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
 /**
  * Plain labels padded to the same character length so “pick the longest”
  * is not a reliable cue. Uses NBSP + monospace rendering in the UI.

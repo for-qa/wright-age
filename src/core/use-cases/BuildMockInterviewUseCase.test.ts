@@ -82,4 +82,28 @@ describe('BuildMockInterviewUseCase', () => {
     expect(summary.topicBreakdown[0].accuracyPercent).toBe(0);
     expect(summary.topicBreakdown.at(-1)?.topicFile).toBe('pw-locators.html');
   });
+
+  it('stratifies sampling evenly across topics rather than letting large topics dominate', () => {
+    const skewedBank: Record<string, Question[]> = {
+      'pw-locators.html': Array.from({ length: 20 }, (_, i) => ({
+        section: 's1',
+        question: `L${i}`,
+        options: ['A', 'B', 'C', 'D'],
+        answerIndex: 0,
+        explanation: 'Exp',
+      })),
+      'pw-fixtures-advanced.html': [
+        { section: 's2', question: 'F0', options: ['A', 'B', 'C', 'D'], answerIndex: 1, explanation: 'Exp' },
+      ],
+      'pw-interview-bank.html': [
+        { section: 's3', question: 'I0', options: ['A', 'B', 'C', 'D'], answerIndex: 2, explanation: 'Exp' },
+      ],
+    };
+    const stratifiedUseCase = new BuildMockInterviewUseCase({
+      getQuestionsForTopic: (file) => skewedBank[file] ?? [],
+    });
+    const picked = stratifiedUseCase.execute(sampleTopics, 'all', 3, 'stratify-seed');
+    const uniqueTopics = new Set(picked.map((p) => p.topicFile));
+    expect(uniqueTopics.size).toBe(3);
+  });
 });

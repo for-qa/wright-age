@@ -16,8 +16,12 @@ import {
   IconClock,
   IconTarget,
   IconTrophy,
+  IconZap,
 } from '../components/icons/AppIcons';
+import { OralInterviewTrainer } from '../components/interview/OralInterviewTrainer';
 import { useMasteryStore } from '../store/masteryStore';
+
+type InterviewMode = 'mcq' | 'oral';
 
 interface TrackOption {
   readonly id: InterviewTrack;
@@ -26,10 +30,10 @@ interface TrackOption {
 }
 
 const TRACK_OPTIONS: readonly TrackOption[] = [
-  { id: 'all', label: 'Full Industry Mix', desc: 'All 16 topics — balanced Junior to Lead SDET coverage' },
-  { id: 'fundamentals', label: 'Junior–Mid Core', desc: 'Architecture, setup, locators, auto-wait, POM, hybrid API' },
-  { id: 'senior', label: 'Senior & Lead SDET', desc: 'CI sharding, contexts, fixtures, modern APIs, system design' },
-  { id: 'debugging', label: 'Debug & Bug Hunt', desc: 'Network mocking, traces, iframes/Shadow DOM, Spot-the-Bug' },
+  { id: 'all', label: 'Full Industry Mix', desc: 'All 20 topics — stratified Junior to Lead SDET coverage' },
+  { id: 'fundamentals', label: 'Junior–Mid Core', desc: 'Topics 1–10: Architecture, locators, auto-wait, POM, API, mocks, CI' },
+  { id: 'senior', label: 'Senior & Lead SDET', desc: 'Topics 10–20: Sharding, contexts, fixtures, modern APIs, live coding, STAR' },
+  { id: 'debugging', label: 'Debug & Bug Hunt', desc: 'Network/visual/trace debugging, iframes, Shadow DOM, security & bugs' },
 ];
 
 const QUESTION_COUNTS = [10, 20, 30] as const;
@@ -76,6 +80,7 @@ function getReadinessVerdict(percent: number): { label: string; tone: string; ad
 
 export function MockInterviewPage() {
   const { recordAnswer } = useMasteryStore();
+  const [mode, setMode] = useState<InterviewMode>('mcq');
   const [track, setTrack] = useState<InterviewTrack>('all');
   const [count, setCount] = useState<number>(20);
   const [timedMode, setTimedMode] = useState<boolean>(false);
@@ -151,11 +156,38 @@ export function MockInterviewPage() {
             <span>Playwright Mock Interview</span>
           </h1>
           <p>
-            Simulate a real technical screening across randomized questions, track your timed pace,
-            and pinpoint weak topics before your interview.
+            Simulate a real technical screening across randomized questions or practice 90-second
+            STAR &amp; Whiteboard rounds scored against Senior SDET interviewer signals.
           </p>
 
-          <section className="interview-controls" aria-label="Mock interview configuration">
+          <div className="drill-tab-row" role="tablist" aria-label="Interview round type">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'mcq'}
+              className={`drill-tab-btn ui-inline-btn${mode === 'mcq' ? ' is-active' : ''}`}
+              onClick={() => setMode('mcq')}
+            >
+              <IconTarget size={15} />
+              <span>Timed MCQ Screening</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'oral'}
+              className={`drill-tab-btn ui-inline-btn${mode === 'oral' ? ' is-active' : ''}`}
+              onClick={() => setMode('oral')}
+            >
+              <IconZap size={15} />
+              <span>STAR &amp; Whiteboard Oral Prep (5 Prompts)</span>
+            </button>
+          </div>
+
+          {mode === 'oral' ? (
+            <OralInterviewTrainer />
+          ) : (
+            <>
+              <section className="interview-controls" aria-label="Mock interview configuration">
             <div className="interview-track-grid" role="radiogroup" aria-label="Interview track">
               {TRACK_OPTIONS.map((opt) => (
                 <button
@@ -295,6 +327,8 @@ export function MockInterviewPage() {
                 ))}
               </div>
             </section>
+          )}
+            </>
           )}
         </main>
       </div>

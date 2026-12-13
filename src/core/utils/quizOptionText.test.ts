@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { displayQuizOptions, plainQuizOption } from './quizOptionText';
+import { displayQuizOptions, formatQuizRichText, plainQuizOption } from './quizOptionText';
 
 describe('quizOptionText', () => {
+  it('converts prose backticks to code tags while leaving code blocks untouched', () => {
+    expect(formatQuizRichText('Use `base.extend` here')).toBe('Use <code>base.extend</code> here');
+    expect(formatQuizRichText('<pre><code>await page.goto(`/cart/${id}`);</code></pre>')).toBe(
+      '<pre><code>await page.goto(`/cart/${id}`);</code></pre>',
+    );
+  });
   it('strips markup so correct answers are not highlighted', () => {
     expect(plainQuizOption('<code>student_name</code>')).toBe('student_name');
     expect(plainQuizOption('<b>Doesn\'t add a newline</b>')).toBe("Doesn't add a newline");
