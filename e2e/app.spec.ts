@@ -231,43 +231,21 @@ test.describe('Playwright Learning Path', () => {
     await expect(topicCard).toContainText(/Visited · Quiz 0\//i);
   });
 
-  test('opens Account & Backup modal from topbar, restores JSON backup, and fits mobile 390px', async ({ page }) => {
+  test('shows compact profile sign-in button in topbar with toast feedback and zero mobile overflow', async ({ page }) => {
     await page.goto('/#/');
 
-    const accountBtn = page.locator('#topbar .tb-account-btn');
+    const accountBtn = page.getByRole('button', { name: 'Sign in with Google' });
     await expect(accountBtn).toBeVisible();
     await accountBtn.click();
 
-    const dialog = page.getByRole('dialog', { name: /Account & Progress Backup/i });
-    await expect(dialog).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.cloud-toast')).toContainText(/Supabase environment keys/i);
 
-    const backupPayload = JSON.stringify({
-      app: 'wright-age',
-      schemaVersion: 1,
-      exportedAt: '2026-12-13T12:00:00.000Z',
-      progress: {
-        completedTopics: { 'pw-why-playwright.html': 1700000000 },
-        touchedTopics: { 'pw-why-playwright.html': 1700000001 },
-      },
-      quizAnswers: {},
-      mastery: { records: {}, completedCodeDrills: [] },
-      prefs: { theme: 'dark' },
-    });
-
-    await dialog
-      .locator('input[type="file"]')
-      .setInputFiles({
-        name: 'wright-age-backup.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(backupPayload, 'utf-8'),
-      });
-
-    await page.getByRole('button', { name: 'Close account modal' }).click();
-    await expect(dialog).toBeHidden();
-
-    const completedCard = page.locator('.topic-card', { hasText: 'Why Playwright in 2026' });
-    await expect(completedCard).toHaveClass(/is-completed/);
-    await expect(page.locator('.home-mastery-strip')).toContainText(/Topics:\s*1\s*\//);
+    const trackTops = await page.locator('.home-mastery-strip .home-progress-track').evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
+    expect(trackTops).toHaveLength(3);
+    expect(Math.max(...trackTops) - Math.min(...trackTops)).toBeLessThanOrEqual(2);
 
     await page.setViewportSize({ width: 390, height: 844 });
     const overflowPx = await page.evaluate(

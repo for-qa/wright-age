@@ -462,12 +462,23 @@ export function startCloudSyncRuntime(): () => void {
 
   const onLearningWrite = (evt: Event) => {
     const source = (evt as CustomEvent<string>).detail;
-    const delay = source === 'theme' ? PREF_DEBOUNCE_MS : LEARNING_DEBOUNCE_MS;
+    const delay = source === 'theme' || source === 'shuffle' ? PREF_DEBOUNCE_MS : LEARNING_DEBOUNCE_MS;
     scheduleDebouncedPush(delay);
   };
 
-  const onOnlineOrVisible = () => {
-    if (document.visibilityState === 'hidden' || !activeUser) return;
+  const flushPendingOnHide = () => {
+    if (!activeUser || !isCloudConfigured() || state.hasConflict) return;
+    if (!loadCloudSyncMeta().pendingPush) return;
+    clearTimers();
+    void pushNow();
+  };
+
+  const onVisibilityOrOnline = () => {
+    if (document.visibilityState === 'hidden') {
+      flushPendingOnHide();
+      return;
+    }
+    if (!activeUser) return;
     if (loadCloudSyncMeta().pendingPush) {
       void pushNow();
     } else {
@@ -476,8 +487,9 @@ export function startCloudSyncRuntime(): () => void {
   };
 
   globalThis.window.addEventListener(LEARNING_WRITE_EVENT, onLearningWrite);
-  globalThis.window.addEventListener('online', onOnlineOrVisible);
-  document.addEventListener('visibilitychange', onOnlineOrVisible);
+  globalThis.window.addEventListener('online', onVisibilityOrOnline);
+  globalThis.window.addEventListener('pagehide', flushPendingOnHide);
+  document.addEventListener('visibilitychange', onVisibilityOrOnline);
 
   if (typeof BroadcastChannel !== 'undefined') {
     broadcastChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
@@ -494,8 +506,9 @@ export function startCloudSyncRuntime(): () => void {
     clearTimers();
     teardownRealtime();
     globalThis.window.removeEventListener(LEARNING_WRITE_EVENT, onLearningWrite);
-    globalThis.window.removeEventListener('online', onOnlineOrVisible);
-    document.removeEventListener('visibilitychange', onOnlineOrVisible);
+    globalThis.window.removeEventListener('online', onVisibilityOrOnline);
+    globalThis.window.removeEventListener('pagehide', flushPendingOnHide);
+    document.removeEventListener('visibilitychange', onVisibilityOrOnline);
     broadcastChannel?.close();
     broadcastChannel = null;
   };

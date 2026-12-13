@@ -9,7 +9,7 @@ export interface CloudToastDetail {
   tone: CloudToastTone;
 }
 
-export type LearningWriteSource = 'progress' | 'quiz' | 'mastery' | 'drills' | 'theme' | 'backup';
+export type LearningWriteSource = 'progress' | 'quiz' | 'mastery' | 'drills' | 'theme' | 'shuffle';
 
 let quietDepth = 0;
 

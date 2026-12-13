@@ -145,6 +145,39 @@ export function HomePage() {
             automatic recall in the drill gym, and run real tests in a live sandbox.
           </p>
 
+          {(nextTopic || weakestTopic) && (
+            <div className="home-next-banner">
+              {nextTopic && (
+                <>
+                  <span className="home-next-label">
+                    {overallQuiz.touchedTopicCount === 0 ? 'Recommended Start' : 'Continue Learning'}
+                  </span>
+                  <Link to={`/pages/${nextTopic.file}`} className="home-next-link">
+                    <span>
+                      #{nextTopic.number} {nextTopic.title}
+                      {overallQuiz.byTopic[nextTopic.file]?.accuracyPercent !== null &&
+                        overallQuiz.byTopic[nextTopic.file]?.accuracyPercent !== undefined &&
+                        ` (${overallQuiz.byTopic[nextTopic.file].accuracyPercent}% quiz)`}
+                    </span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </>
+              )}
+              {weakestTopic && weakestTopic.file !== nextTopic?.file && (
+                <>
+                  {nextTopic && <span aria-hidden="true" style={{ color: 'var(--ink3)' }}>·</span>}
+                  <span className="home-next-label" style={{ color: 'var(--amber)' }}>Needs Review</span>
+                  <Link to={`/pages/${weakestTopic.file}`} className="home-next-link" style={{ color: 'var(--amber)' }}>
+                    <span>
+                      #{weakestTopic.number} {weakestTopic.title} ({overallQuiz.byTopic[weakestTopic.file]?.accuracyPercent}%)
+                    </span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
+
           {totalCount > 0 && (
             <div className="home-mastery-strip">
               <div className="home-mastery-box">
@@ -209,14 +242,17 @@ export function HomePage() {
               </div>
               <div className="home-mastery-box">
                 <div className="ui-inline-stat">
-                  <IconLock size={13} />
-                  <span>
-                    Muscle Memory: {masteryStats.lockedCount} / {masteryStats.totalQuestions} ({masteryStats.masteryPercent}%)
+                  <span className="ui-inline-pair">
+                    <IconLock size={13} />
+                    <span>
+                      Muscle Memory: {masteryStats.lockedCount}/{masteryStats.totalQuestions} ({masteryStats.masteryPercent}%)
+                    </span>
                   </span>
-                  <span aria-hidden="true">·</span>
-                  <IconCode size={13} />
-                  <span>
-                    Drills: {completedCodeDrills.length}/{codeDrills.length}
+                  <span className="ui-inline-pair">
+                    <IconCode size={13} />
+                    <span>
+                      Drills: {completedCodeDrills.length}/{codeDrills.length}
+                    </span>
                   </span>
                 </div>
                 <div className="home-progress-track">
@@ -226,39 +262,6 @@ export function HomePage() {
                   />
                 </div>
               </div>
-            </div>
-          )}
-
-          {(nextTopic || weakestTopic) && (
-            <div className="home-next-banner">
-              {nextTopic && (
-                <>
-                  <span className="home-next-label">
-                    {overallQuiz.touchedTopicCount === 0 ? 'Recommended Start' : 'Continue Learning'}
-                  </span>
-                  <Link to={`/pages/${nextTopic.file}`} className="home-next-link">
-                    <span>
-                      #{nextTopic.number} {nextTopic.title}
-                      {overallQuiz.byTopic[nextTopic.file]?.accuracyPercent !== null &&
-                        overallQuiz.byTopic[nextTopic.file]?.accuracyPercent !== undefined &&
-                        ` (${overallQuiz.byTopic[nextTopic.file].accuracyPercent}% quiz)`}
-                    </span>
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                </>
-              )}
-              {weakestTopic && weakestTopic.file !== nextTopic?.file && (
-                <>
-                  {nextTopic && <span aria-hidden="true" style={{ color: 'var(--ink3)' }}>·</span>}
-                  <span className="home-next-label" style={{ color: 'var(--amber)' }}>Needs Review</span>
-                  <Link to={`/pages/${weakestTopic.file}`} className="home-next-link" style={{ color: 'var(--amber)' }}>
-                    <span>
-                      #{weakestTopic.number} {weakestTopic.title} ({overallQuiz.byTopic[weakestTopic.file]?.accuracyPercent}%)
-                    </span>
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                </>
-              )}
             </div>
           )}
 

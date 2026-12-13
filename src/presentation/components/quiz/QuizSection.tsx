@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Question } from '../../../core/entities/Question';
 import {
   buildTieredTopicQuiz,
   type QuizPageGroup,
 } from '../../../core/use-cases/BuildTieredTopicQuizUseCase';
+import { CLOUD_PROGRESS_APPLIED_EVENT, notifyLearningWrite } from '../../../data/cloud/cloudEvents';
 import { getQuizQuestionsUseCase, submitQuizAnswerUseCase } from '../../../data/di/container';
 import { useMasteryStore } from '../../store/masteryStore';
 import { useProgressStore } from '../../store/progressStore';
@@ -162,10 +163,21 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
     [recordAnswer, saveQuizAnswer, topicFile],
   );
 
+  useEffect(() => {
+    const onCloudApplied = () => {
+      setShuffleSeed(getOrCreateInitialSeed(topicFile));
+    };
+    globalThis.window.addEventListener(CLOUD_PROGRESS_APPLIED_EVENT, onCloudApplied);
+    return () => {
+      globalThis.window.removeEventListener(CLOUD_PROGRESS_APPLIED_EVENT, onCloudApplied);
+    };
+  }, [topicFile]);
+
   const handleShuffle = useCallback(() => {
     const seed = newQuizSeed();
     writeStoredSeed(topicFile, seed);
     setShuffleSeed(seed);
+    notifyLearningWrite('shuffle');
   }, [topicFile]);
 
   const handleClearAnswers = useCallback(() => {

@@ -16,6 +16,7 @@ export const MASTERY_STORAGE_KEY = 'pw-question-mastery';
 export const CODE_DRILLS_KEY = 'pw-code-drills';
 export const THEME_STORAGE_KEY = 'pw-theme';
 export const QUIZ_ANSWER_PREFIX = 'quiz-answers:';
+export const QUIZ_SHUFFLE_PREFIX = 'quiz-shuffle:';
 
 export interface LocalSnapshot {
   progress: CloudProgressBlob;
@@ -66,6 +67,23 @@ function readRawTheme(): string | null {
   }
 }
 
+function readAllShuffleSeeds(): Record<string, string> {
+  const seeds: Record<string, string> = {};
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (!k?.startsWith(QUIZ_SHUFFLE_PREFIX)) continue;
+      const val = localStorage.getItem(k);
+      if (val) {
+        seeds[k.slice(QUIZ_SHUFFLE_PREFIX.length)] = val;
+      }
+    }
+  } catch {
+    // Ignore enumeration error cleanly
+  }
+  return seeds;
+}
+
 export function readLocalSnapshot(): LocalSnapshot {
   const completedTopics = readJsonRecord(PROGRESS_STORAGE_KEY);
   const touchedTopics = readJsonRecord(TOUCHED_TOPICS_KEY);
@@ -75,7 +93,10 @@ export function readLocalSnapshot(): LocalSnapshot {
   const completedCodeDrills = readJsonRecord(CODE_DRILLS_KEY);
   const mastery = normalizeCloudMastery({ records, completedCodeDrills });
 
-  const prefs = normalizeCloudPrefs({ theme: readRawTheme() }) ?? { theme: 'dark' };
+  const rawTheme = readRawTheme();
+  const theme: 'dark' | 'light' = rawTheme === 'light' ? 'light' : 'dark';
+  const quizShuffleSeeds = readAllShuffleSeeds();
+  const prefs = normalizeCloudPrefs({ theme, quizShuffleSeeds }) ?? { theme: 'dark' };
 
   return {
     progress,
@@ -85,16 +106,18 @@ export function readLocalSnapshot(): LocalSnapshot {
   };
 }
 
-function removeAllQuizAnswerKeys(): void {
+function removeKeysWithPrefix(prefix: string, extraTopicFiles = false): void {
   const keysToRemove: string[] = [];
   for (let i = 0; i < localStorage.length; i += 1) {
     const k = localStorage.key(i);
-    if (k?.startsWith(QUIZ_ANSWER_PREFIX)) {
+    if (k?.startsWith(prefix)) {
       keysToRemove.push(k);
     }
   }
-  for (const t of topics) {
-    keysToRemove.push(`${QUIZ_ANSWER_PREFIX}${t.file}`);
+  if (extraTopicFiles) {
+    for (const t of topics) {
+      keysToRemove.push(`${prefix}${t.file}`);
+    }
   }
   for (const key of new Set(keysToRemove)) {
     localStorage.removeItem(key);
@@ -119,7 +142,7 @@ export function applySnapshotToLocalStorage(
     try {
       localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress.completedTopics));
       localStorage.setItem(TOUCHED_TOPICS_KEY, JSON.stringify(progress.touchedTopics));
-      removeAllQuizAnswerKeys();
+      removeKeysWithPrefix(QUIZ_ANSWER_PREFIX, true);
       for (const [topicFile, answers] of Object.entries(quizAnswers)) {
         localStorage.setItem(`${QUIZ_ANSWER_PREFIX}${topicFile}`, JSON.stringify(answers));
       }
@@ -128,6 +151,12 @@ export function applySnapshotToLocalStorage(
       if (prefs) {
         localStorage.setItem(THEME_STORAGE_KEY, prefs.theme);
         document.documentElement.dataset.theme = prefs.theme;
+        if (prefs.quizShuffleSeeds) {
+          removeKeysWithPrefix(QUIZ_SHUFFLE_PREFIX);
+          for (const [topicFile, seed] of Object.entries(prefs.quizShuffleSeeds)) {
+            localStorage.setItem(`${QUIZ_SHUFFLE_PREFIX}${topicFile}`, seed);
+          }
+        }
       }
     } catch {
       // Ignore storage quota errors
@@ -142,7 +171,8 @@ export function clearLocalLearningStorage(): void {
     try {
       localStorage.removeItem(PROGRESS_STORAGE_KEY);
       localStorage.removeItem(TOUCHED_TOPICS_KEY);
-      removeAllQuizAnswerKeys();
+      removeKeysWithPrefix(QUIZ_ANSWER_PREFIX, true);
+      removeKeysWithPrefix(QUIZ_SHUFFLE_PREFIX, true);
       localStorage.removeItem(MASTERY_STORAGE_KEY);
       localStorage.removeItem(CODE_DRILLS_KEY);
     } catch {

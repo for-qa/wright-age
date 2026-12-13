@@ -99,6 +99,15 @@ describe('CloudSyncMergeUseCase', () => {
     expect(quiz).toEqual({ 'a.html': { 'Q1?': 2 } });
     expect(mastery.completedCodeDrills).toEqual(['drill-1']);
     expect(normalizeCloudPrefs({ theme: 'light' })).toEqual({ theme: 'light' });
+    expect(
+      normalizeCloudPrefs({
+        theme: 'dark',
+        quizShuffleSeeds: { 'a.html': '17000-42', bad: 123 },
+      }),
+    ).toEqual({
+      theme: 'dark',
+      quizShuffleSeeds: { 'a.html': '17000-42' },
+    });
     expect(isEmptyCloudLearning(progress, quiz, mastery)).toBe(false);
     expect(containsSecretFields({ nested: { apiKey: 'sk-123' } })).toBe(true);
     expect(containsSecretFields({ progress })).toBe(false);

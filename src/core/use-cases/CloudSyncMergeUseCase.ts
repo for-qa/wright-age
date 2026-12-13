@@ -18,6 +18,7 @@ export interface CloudMasteryBlob {
 
 export interface CloudPrefsBlob {
   readonly theme: 'dark' | 'light';
+  readonly quizShuffleSeeds?: Record<string, string>;
 }
 
 export interface CloudUserStateRow {
@@ -126,11 +127,24 @@ export function normalizeCloudMastery(raw: unknown): CloudMasteryBlob {
   return { records, completedCodeDrills };
 }
 
+function normalizeShuffleSeeds(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [topicFile, seed] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof seed === 'string' && seed.trim().length > 0 && seed.length <= 64) {
+      out[topicFile] = seed.trim();
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 export function normalizeCloudPrefs(raw: unknown): CloudPrefsBlob | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const theme = (raw as Record<string, unknown>).theme;
-  if (theme === 'dark' || theme === 'light') return { theme };
-  return null;
+  const record = raw as Record<string, unknown>;
+  const theme = record.theme;
+  if (theme !== 'dark' && theme !== 'light') return null;
+  const quizShuffleSeeds = normalizeShuffleSeeds(record.quizShuffleSeeds);
+  return quizShuffleSeeds ? { theme, quizShuffleSeeds } : { theme };
 }
 
 export function isEmptyCloudLearning(
