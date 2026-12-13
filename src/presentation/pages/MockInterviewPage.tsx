@@ -136,10 +136,10 @@ export function MockInterviewPage() {
   const verdict = getReadinessVerdict(summary.scorePercent);
 
   return (
-    <div className="home-container">
+    <div className="home-container home-canvas">
       <div className="site-constrain">
         <TopBar mode="home" />
-        <main id="main-content" className="home-wrap interview-page">
+        <main id="main-content" className="home-wrap home-board interview-page animate-page-enter">
           <div className="interview-top-row">
             <Link to="/" className="tb-back" style={{ display: 'inline-flex' }}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
@@ -183,11 +183,12 @@ export function MockInterviewPage() {
             </button>
           </div>
 
-          {mode === 'oral' ? (
-            <OralInterviewTrainer />
-          ) : (
-            <>
-              <section className="interview-controls" aria-label="Mock interview configuration">
+          <div key={mode} role="tabpanel" className="tab-panel-animate">
+            {mode === 'oral' ? (
+              <OralInterviewTrainer />
+            ) : (
+              <>
+                <section className="interview-controls" aria-label="Mock interview configuration">
             <div className="interview-track-grid" role="radiogroup" aria-label="Interview track">
               {TRACK_OPTIONS.map((opt) => (
                 <button
@@ -270,7 +271,7 @@ export function MockInterviewPage() {
             </div>
           </div>
 
-          <div className="quiz-grid">
+          <div key={`${seed}-${epoch}`} className="quiz-grid tab-panel-animate">
             {questions.map((item, idx) => (
               <QuizCard
                 key={`${seed}-${epoch}-${item.id}`}
@@ -328,8 +329,9 @@ export function MockInterviewPage() {
               </div>
             </section>
           )}
-            </>
-          )}
+              </>
+            )}
+          </div>
         </main>
       </div>
       <Footer />

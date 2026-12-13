@@ -225,7 +225,7 @@ function RecallDrillTab({
     }
 
     return (
-      <div>
+      <div key={`${currentEntry.key}-${cursor}`} className="tab-panel-animate">
         <div className="drill-progress-meta">
           <span className="ui-inline-stat" style={{ marginBottom: 0 }}>
             <span>
@@ -274,7 +274,7 @@ function RecallDrillTab({
             </div>
           </div>
         ) : (
-          <div>
+          <div className="tab-panel-animate">
             <QuizCard
               key={currentEntry.key}
               question={currentEntry.item.question}
@@ -444,7 +444,7 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
           })}
         </aside>
 
-        <div className="code-drill-workspace">
+        <div key={activeDrill.id} className="code-drill-workspace tab-panel-animate">
           <div className="quiz-topic-pill">{activeDrill.category}</div>
           <h2 style={{ margin: '0.25rem 0 0.5rem', fontSize: '1.2rem' }}>{activeDrill.title}</h2>
           <p style={{ color: 'var(--ink2)', fontSize: '13.5px', marginBottom: '0.85rem' }}>
@@ -613,10 +613,10 @@ export function DrillGymPage() {
   );
 
   return (
-    <div className="home-container">
+    <div className="home-container home-canvas">
       <div className="site-constrain">
         <TopBar mode="home" />
-        <main id="main-content" className="home-wrap interview-page">
+        <main id="main-content" className="home-wrap home-board interview-page animate-page-enter">
           <div className="interview-top-row">
             <Link to="/" className="tb-back" style={{ display: 'inline-flex' }}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
@@ -677,26 +677,28 @@ export function DrillGymPage() {
             </button>
           </div>
 
-          {tab === 'recall' ? (
-            <RecallDrillTab
-              records={records}
-              stats={stats}
-              queueMode={queueMode}
-              sessionSize={sessionSize}
-              queue={queue}
-              cursor={cursor}
-              requeuedCount={requeuedCount}
-              sessionCorrect={sessionCorrect}
-              onStartSession={startRecallSession}
-              onAnswerCard={handleDrillAnswer}
-              onNextCard={() => setCursor((c) => c + 1)}
-            />
-          ) : (
-            <CodeDrillTab
-              completedCodeDrills={completedCodeDrills}
-              onMarkDone={markCodeDrillDone}
-            />
-          )}
+          <div key={tab} role="tabpanel" className="tab-panel-animate">
+            {tab === 'recall' ? (
+              <RecallDrillTab
+                records={records}
+                stats={stats}
+                queueMode={queueMode}
+                sessionSize={sessionSize}
+                queue={queue}
+                cursor={cursor}
+                requeuedCount={requeuedCount}
+                sessionCorrect={sessionCorrect}
+                onStartSession={startRecallSession}
+                onAnswerCard={handleDrillAnswer}
+                onNextCard={() => setCursor((c) => c + 1)}
+              />
+            ) : (
+              <CodeDrillTab
+                completedCodeDrills={completedCodeDrills}
+                onMarkDone={markCodeDrillDone}
+              />
+            )}
+          </div>
         </main>
       </div>
       <Footer />

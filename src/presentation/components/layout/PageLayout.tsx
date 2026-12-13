@@ -4,7 +4,6 @@ import { topics } from '../../../data/static/topics';
 import { TopBar } from './TopBar';
 import { Sidebar } from './Sidebar';
 import { Footer } from './Footer';
-import { FloatingTopicNav } from '../navigation/FloatingTopicNav';
 
 export function PageLayout() {
   const location = useLocation();
@@ -44,7 +43,6 @@ export function PageLayout() {
         </div>
         <Footer />
       </div>
-      {topicFile && <FloatingTopicNav currentFile={topicFile} />}
     </>
   );
 }

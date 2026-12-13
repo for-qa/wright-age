@@ -118,8 +118,12 @@ test.describe('Playwright Learning Path', () => {
     await expect(page.getByText(/Phase 4/i)).toBeVisible();
     await expect(page.getByRole('link', { name: /#1 Why Playwright in 2026/i }).first()).toBeVisible();
 
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/#/pages/pw-dom-edge-cases.html');
     await expect(page.locator('#topbar .tb-topic-name')).toContainText('#12 iframes, Shadow DOM, Files & Dialogs', { timeout: 20_000 });
+    const brandRight = await page.locator('#topbar .tb-brand').evaluate((el) => el.getBoundingClientRect().right);
+    const navRight = await page.locator('.wrap > nav').evaluate((el) => el.getBoundingClientRect().right);
+    expect(Math.abs(brandRight - navRight)).toBeLessThanOrEqual(1);
 
     const sandboxLink = page.getByRole('link', { name: /4\. Payment iframe/i });
     await expect(sandboxLink).toBeVisible();

@@ -165,10 +165,10 @@ export function SandboxPage() {
   }, [activeScenario.id, code, isRunning]);
 
   return (
-    <div className="home-container">
+    <div className="home-container home-canvas">
       <div className="site-constrain">
         <TopBar mode="home" />
-        <main id="main-content" className="home-wrap sandbox-page">
+        <main id="main-content" className="home-wrap home-board sandbox-page animate-page-enter">
           <div className="interview-top-row">
             <Link to="/" className="tb-back" style={{ display: 'inline-flex' }}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
@@ -204,7 +204,7 @@ export function SandboxPage() {
           />
 
           <div className="sandbox-split-grid">
-            <section className="sandbox-editor-pane" aria-label="Playwright script editor">
+            <section key={activeScenario.id} className="sandbox-editor-pane tab-panel-animate" aria-label="Playwright script editor">
               <div className="sandbox-scenario-header">
                 <span className="quiz-topic-pill">{activeScenario.category}</span>
                 <Link

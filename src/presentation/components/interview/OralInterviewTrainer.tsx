@@ -169,7 +169,7 @@ export function OralInterviewTrainer() {
         ))}
       </div>
 
-      <div className="oral-card">
+      <div key={prompt.id} className="oral-card tab-panel-animate">
         <div className="sandbox-scenario-header">
           <span className="quiz-topic-pill">{prompt.tag}</span>
           <div className="interview-bar-group">

@@ -98,10 +98,10 @@ export function HomePage() {
   }, [filteredTopics, progress.completedTopics]);
 
   return (
-    <div className="home-container">
+    <div className="home-container home-canvas">
       <div className="site-constrain">
         <TopBar mode="home" />
-        <main id="main-content" className="home-wrap">
+        <main id="main-content" className="home-wrap home-board animate-page-enter">
           <h1 className="ui-page-heading">
             <PlaywrightLogo size={38} />
             <span>Playwright Learning Path</span>
@@ -214,7 +214,7 @@ export function HomePage() {
             />
           </div>
 
-          <div className="home-phase-list">
+          <div key={filter} className="home-phase-list tab-panel-animate">
             {phaseGroups.map(({ phase, topics: groupTopics, totalCount: phaseTotal, doneCount }) => (
               <section key={phase.id} className="home-phase-group" aria-labelledby={`heading-${phase.id}`}>
                 <div className="home-phase-header">

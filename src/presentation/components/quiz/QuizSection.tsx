@@ -282,7 +282,7 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
           <div className="quiz-page-hint">{currentPage.description}</div>
         </div>
       )}
-      <div className="quiz-grid">
+      <div key={`page-${safePageIndex}`} className="quiz-grid quiz-grid-animate">
         {currentPage.questions.map((q, localIdx) => {
           const globalIdx = currentPage.startIndex + localIdx;
           return (
