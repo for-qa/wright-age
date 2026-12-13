@@ -109,19 +109,20 @@ export function CloudUserChip() {
       {cloud.user && menuOpen && (
         <div className="cloud-menu">
           <div className="cloud-menu-head">
-            <CloudAvatar avatarUrl={profile.avatarUrl} initials={profile.initials} size={32} />
+            <CloudAvatar avatarUrl={profile.avatarUrl} initials={profile.initials} size={36} />
             <div className="cloud-menu-meta">
               <div className="cloud-menu-name">{profile.name}</div>
               {profile.email && <div className="cloud-menu-email">{profile.email}</div>}
             </div>
             <span className={`account-status-pill is-${cloud.sync.status}`}>
+              <span className="account-status-dot" aria-hidden="true" />
               {getSyncLabel(cloud.sync.status)}
             </span>
           </div>
 
           {cloud.sync.hasConflict && (
             <div className="cloud-menu-conflict">
-              <span>Sync conflict detected — choose version:</span>
+              <span>Sync conflict detected</span>
               <div className="cloud-menu-actions">
                 <button
                   type="button"
@@ -146,25 +147,36 @@ export function CloudUserChip() {
             </div>
           )}
 
-          <div className="cloud-menu-actions">
+          <div className="cloud-menu-list">
             <button
               type="button"
-              className="cloud-menu-btn"
+              className="cloud-menu-item"
               disabled={cloud.busy || cloud.sync.hasConflict}
               onClick={() => void cloud.syncNow()}
             >
-              {cloud.sync.status === 'syncing' ? 'Syncing...' : 'Sync Now'}
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              <span>{cloud.sync.status === 'syncing' ? 'Syncing now...' : 'Sync now'}</span>
             </button>
+
             <button
               type="button"
-              className="cloud-menu-btn"
+              className="cloud-menu-item"
               disabled={cloud.busy}
               onClick={() => {
                 setMenuOpen(false);
                 void cloud.handleSignOut();
               }}
             >
-              Sign Out
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Sign out</span>
             </button>
           </div>
 
@@ -172,35 +184,44 @@ export function CloudUserChip() {
             {!confirmDelete ? (
               <button
                 type="button"
-                className="cloud-menu-danger-link"
+                className="cloud-menu-item is-danger-item"
                 onClick={() => setConfirmDelete(true)}
               >
-                Delete Cloud Account
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                </svg>
+                <span>Delete cloud account</span>
               </button>
             ) : (
-              <div className="cloud-menu-actions">
-                <button
-                  type="button"
-                  className="cloud-menu-btn is-danger"
-                  disabled={cloud.busy}
-                  onClick={async () => {
-                    const ok = await cloud.deleteAccount();
-                    if (ok) {
-                      setConfirmDelete(false);
-                      setMenuOpen(false);
-                    }
-                  }}
-                >
-                  Confirm Delete
-                </button>
-                <button
-                  type="button"
-                  className="cloud-menu-btn"
-                  disabled={cloud.busy}
-                  onClick={() => setConfirmDelete(false)}
-                >
-                  Cancel
-                </button>
+              <div className="cloud-menu-confirm">
+                <span className="cloud-menu-confirm-text">Delete cloud backup permanently?</span>
+                <div className="cloud-menu-actions">
+                  <button
+                    type="button"
+                    className="cloud-menu-btn is-danger"
+                    disabled={cloud.busy}
+                    onClick={async () => {
+                      const ok = await cloud.deleteAccount();
+                      if (ok) {
+                        setConfirmDelete(false);
+                        setMenuOpen(false);
+                      }
+                    }}
+                  >
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    className="cloud-menu-btn"
+                    disabled={cloud.busy}
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             )}
           </div>
