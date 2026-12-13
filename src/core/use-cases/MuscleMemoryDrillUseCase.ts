@@ -259,7 +259,7 @@ export function evaluateCodeDrill(drill: CodeDrill, userCode: string): CodeDrill
     if (!regex.test(normalized)) {
       return {
         passed: false,
-        feedback: `Not quite there yet — check syntax/await/API choice. Hint: ${drill.hint}`,
+        feedback: `Almost there — check your syntax, await, or Playwright method. Hint: ${drill.hint}`,
       };
     }
   }
@@ -267,12 +267,12 @@ export function evaluateCodeDrill(drill: CodeDrill, userCode: string): CodeDrill
   if (drill.orderedPatterns && !matchesOrderedSequence(normalized, drill.orderedPatterns)) {
     return {
       passed: false,
-      feedback: `Execution order mismatch — check which Playwright call must happen first. Hint: ${drill.hint}`,
+      feedback: `Order matters here — check which Playwright line needs to run first. Hint: ${drill.hint}`,
     };
   }
 
   return {
     passed: true,
-    feedback: 'Nailed it! Syntax, execution order, and Playwright pattern verified — locked into muscle memory.',
+    feedback: 'Nailed it! Your syntax, run order, and Playwright pattern are spot on.',
   };
 }

@@ -107,14 +107,14 @@ export function HomePage() {
             <span>Playwright Learning Path</span>
           </h1>
           <p>
-            A complete, beginner-to-lead Playwright curriculum, active-recall muscle-memory gym,
-            and live-coding lab built to crack any Playwright interview.
+            Learn Playwright from the basics to senior system design. Read focused lessons, build
+            automatic recall in the drill gym, and run real tests in a live sandbox.
           </p>
 
           {totalCount > 0 && (
             <div className="home-mastery-strip">
               <div className="home-mastery-box">
-                <div style={{ fontSize: '12px', fontFamily: 'var(--mono)', color: 'var(--ink3)', marginBottom: '0.35rem' }}>
+                <div style={{ fontSize: '12px', fontFamily: 'var(--sans)', fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: 'var(--ink3)', marginBottom: '0.35rem' }}>
                   Topics: {completedCount} / {totalCount} ({progressPercent}%)
                 </div>
                 <div style={{ height: 6, background: 'var(--surface2)', borderRadius: 3, overflow: 'hidden' }}>
@@ -152,7 +152,7 @@ export function HomePage() {
             </div>
           )}
 
-          <div className="home-action-buttons" style={{ flexWrap: 'wrap' }}>
+          <div className="home-action-buttons">
             <Link to="/sandbox" className="home-roadmap-btn home-sandbox-btn" style={{ textDecoration: 'none' }}>
               <IconFlask size={16} />
               <span className="desktop-text">Live Playwright Sandbox</span>

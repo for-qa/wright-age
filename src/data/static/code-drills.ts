@@ -5,8 +5,8 @@ export const codeDrills: readonly CodeDrill[] = [
   {
     id: 'drill-role-button',
     category: 'Locators & Strict Mode',
-    title: 'Click button by accessible role & name',
-    prompt: 'Write the Playwright line to click a button with accessible name "Add to Cart".',
+    title: 'Click a button by its visible role & name',
+    prompt: 'Write the Playwright line to click a button labeled "Add to Cart".',
     starter: 'await page.',
     solution: "await page.getByRole('button', { name: 'Add to Cart' }).click();",
     requiredPatterns: [
@@ -16,7 +16,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`\.click\(\)`,
     ],
     hint: "Use getByRole('button', { name: 'Add to Cart' }) and await .click().",
-    explanation: 'getByRole() is #1 in Playwright\'s locator hierarchy and survives CSS class refactors.',
+    explanation: 'getByRole() is Playwright’s top choice because it matches what users see and survives CSS class renames.',
     topicFile: 'pw-locators.html',
   },
   {
@@ -119,7 +119,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`\.toBeVisible\(\)`,
     ],
     hint: 'Use await expect.soft(locator).toBeVisible().',
-    explanation: 'expect.soft() records failures while allowing remaining UI audit assertions to execute.',
+    explanation: 'expect.soft() notes a failure and keeps running the rest of your checks instead of stopping right away.',
     topicFile: 'pw-auto-wait.html',
   },
   {
@@ -135,7 +135,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`\.toBe\(\s*'shipped'\s*\)`,
     ],
     hint: 'Return the status inside expect.poll(async () => ...) and chain .toBe("shipped").',
-    explanation: 'expect.poll() eliminates manual while/sleep loops when waiting on async backend state.',
+    explanation: 'expect.poll() keeps retrying an async check cleanly so you never have to write manual while/sleep loops.',
     topicFile: 'pw-modern-features.html',
   },
   {
@@ -176,7 +176,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`getByRole\(`,
     ],
     hint: 'Put page.waitForResponse(...) and the click() inside await Promise.all([...]).',
-    explanation: 'Arming waitForResponse before clicking prevents missing fast network responses.',
+    explanation: 'Starting waitForResponse before clicking makes sure you never miss a fast API reply.',
     topicFile: 'pw-auto-wait.html',
   },
 
@@ -199,7 +199,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`\.click\(`,
     ],
     hint: "Pair context.waitForEvent('page') with link.click() inside Promise.all.",
-    explanation: 'New tabs emit the "page" event on BrowserContext; Promise.all prevents missing fast tab opens.',
+    explanation: 'New tabs trigger the "page" event on BrowserContext. Wrapping both in Promise.all avoids missing tabs that open quickly.',
     topicFile: 'pw-browser-contexts.html',
   },
   {
@@ -215,7 +215,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`await\s+adminContext\.newPage\(\)`,
     ],
     hint: 'Call await browser.newContext({ storageState: ".auth/admin.json" }) then await adminContext.newPage().',
-    explanation: 'Multiple BrowserContexts in one test let buyer and admin sessions interact concurrently.',
+    explanation: 'Opening two separate BrowserContexts lets a buyer and an admin interact side by side in the same test.',
     topicFile: 'pw-browser-contexts.html',
   },
   {
@@ -231,7 +231,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`\.fill\(\s*'4242'\s*\)`,
     ],
     hint: "Chain page.frameLocator('iframe[title=\"Stripe\"]').getByPlaceholder('Card number').fill('4242').",
-    explanation: 'frameLocator() lazily auto-waits for the iframe and element with zero switchTo() boilerplate.',
+    explanation: 'frameLocator() waits for the iframe and input automatically—no Selenium-style switchTo() calls needed.',
     topicFile: 'pw-dom-edge-cases.html',
   },
   {
@@ -247,7 +247,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`Buffer\.from\(`,
     ],
     hint: 'Pass { name: "data.csv", mimeType: "text/csv", buffer: Buffer.from("a,b") } to setInputFiles().',
-    explanation: 'In-memory Buffer uploads keep tests self-contained without fixture files on disk.',
+    explanation: 'Uploading a Buffer in memory means you do not have to store extra dummy CSV files in your repo.',
     topicFile: 'pw-dom-edge-cases.html',
   },
   {
@@ -268,7 +268,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`\.click\(`,
     ],
     hint: "Combine page.waitForEvent('download') and button.click() inside Promise.all.",
-    explanation: 'Always arm waitForEvent("download") before clicking the download trigger.',
+    explanation: 'Always start listening for the "download" event before clicking the download button.',
     topicFile: 'pw-dom-edge-cases.html',
   },
   {
@@ -288,7 +288,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`\.click\(\)`,
     ],
     hint: 'Attach page.once("dialog", d => d.accept()) BEFORE awaiting the button click.',
-    explanation: 'Playwright auto-dismisses dialogs if no handler is registered before the triggering click.',
+    explanation: 'Playwright clicks Cancel on dialogs automatically unless you register a listener before the popup opens.',
     topicFile: 'pw-dom-edge-cases.html',
   },
   {
@@ -320,7 +320,7 @@ export const codeDrills: readonly CodeDrill[] = [
       '/api/orders/',
     ],
     hint: 'Call await use(id); then await request.delete(`/api/orders/${id}`); below it.',
-    explanation: 'Code after await use() runs as guaranteed teardown even if the test fails.',
+    explanation: 'Everything after await use() runs as cleanup automatically—even if the test fails.',
     topicFile: 'pw-fixtures-advanced.html',
   },
   {
@@ -336,7 +336,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`scope:\s*'worker'`,
     ],
     hint: 'Wrap [async ({ playwright }, use) => { ... }, { scope: "worker" }].',
-    explanation: 'Worker-scoped fixtures run once per worker and cannot depend on test-scoped page/context.',
+    explanation: 'Worker-scoped fixtures run once per worker process and cannot depend on test-scoped fixtures like page or context.',
     topicFile: 'pw-fixtures-advanced.html',
   },
   {
@@ -351,7 +351,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`auto:\s*true`,
     ],
     hint: 'Pass { auto: true } as the second tuple element.',
-    explanation: '{ auto: true } runs a fixture on every test without destructuring it in test arguments.',
+    explanation: 'Setting { auto: true } runs the fixture on every test automatically, even if the test does not ask for it.',
     topicFile: 'pw-fixtures-advanced.html',
   },
   {
@@ -365,7 +365,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`mergeTests\(\s*authTest\s*,\s*pomTest\s*\)`,
     ],
     hint: 'Call mergeTests(authTest, pomTest).',
-    explanation: 'mergeTests() keeps auth, POM, and mock fixtures modular at scale.',
+    explanation: 'mergeTests() lets you split auth, page objects, and mocks into small files and combine them cleanly.',
     topicFile: 'pw-fixtures-advanced.html',
   },
   {
@@ -380,7 +380,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`sessionStorage\.setItem\(\s*'token'`,
     ],
     hint: 'Pass a callback to await context.addInitScript((t) => sessionStorage.setItem("token", t), jwt).',
-    explanation: 'storageState does not save sessionStorage; addInitScript() injects it before page JS boots.',
+    explanation: 'storageState skips sessionStorage, so addInitScript() writes it before the page scripts start running.',
     topicFile: 'pw-auth-security-advanced.html',
   },
 
@@ -402,7 +402,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`page\.goto\(`,
     ],
     hint: 'Register page.route(...) with route.fulfill({ status: 500 }) BEFORE await page.goto("/checkout").',
-    explanation: 'Interceptors must always be registered prior to the navigation or action that fires the request.',
+    explanation: 'Always set up route mocks before navigating or clicking the button that triggers the request.',
     topicFile: 'pw-network-mocking.html',
   },
   {
@@ -424,7 +424,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`route\.fulfill\(`,
     ],
     hint: 'Use await route.fetch(), mutate the parsed JSON, then await route.fulfill({ response, json }) (or body: JSON.stringify(json)).',
-    explanation: 'route.fetch() + route.fulfill() lets you tweak real staging responses cleanly.',
+    explanation: 'Calling route.fetch() then route.fulfill() lets you tweak one field from a real backend response.',
     topicFile: 'pw-network-mocking.html',
   },
   {
@@ -441,7 +441,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`route\.continue\(\)`,
     ],
     hint: 'Read route.request().postDataJSON(), branch on body?.operationName === "GetCart", and fallback to route.continue().',
-    explanation: 'All GraphQL requests share one endpoint URL; branching on operationName keeps other queries intact.',
+    explanation: 'GraphQL sends every query to the same /graphql URL, so checking operationName lets you mock just one query.',
     topicFile: 'pw-modern-features.html',
   },
   {
@@ -478,7 +478,7 @@ export const codeDrills: readonly CodeDrill[] = [
       'Cart',
     ],
     hint: 'Use await expect(page.getByRole("main")).toMatchAriaSnapshot(`...`).',
-    explanation: 'toMatchAriaSnapshot() verifies semantic accessibility structure without OS pixel diffs.',
+    explanation: 'toMatchAriaSnapshot() checks your page’s accessible structure in text—no flaky OS pixel screenshots needed.',
     topicFile: 'pw-modern-features.html',
   },
 
@@ -509,7 +509,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`\[\.\.\.prices\]\.sort\(\s*\(\s*a\s*,\s*b\s*\)\s*=>\s*a\s*-\s*b\s*\)`,
       String.raw`expect\(\s*prices\s*\)\.toEqual\(\s*sorted\s*\)`,
     ],
-    hint: 'Use [...prices].sort((a, b) => a - b) so JS does numeric rather than lexicographical sorting.',
+    hint: 'Use [...prices].sort((a, b) => a - b) so JS sorts as numbers instead of alphabetical text.',
     explanation: 'Default JS Array.sort() converts numbers to strings (putting 10 before 2); always pass (a, b) => a - b.',
     topicFile: 'pw-ts-live-coding.html',
   },
@@ -575,7 +575,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`mask:\s*\[\s*page\.getByTestId\(\s*'timestamp'\s*\)\s*\]`,
     ],
     hint: "Pass { mask: [page.getByTestId('timestamp')] } to toHaveScreenshot().",
-    explanation: 'Masking covers volatile timestamps/avatars with magenta boxes before pixel comparison.',
+    explanation: 'Masking covers changing timestamps or avatars with solid boxes before comparing pixels.',
     topicFile: 'pw-visual-mobile.html',
   },
   {
@@ -590,7 +590,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`trace:\s*'on-first-retry'`,
     ],
     hint: "Set retries: process.env.CI ? 2 : 0 and use: { trace: 'on-first-retry' }.",
-    explanation: 'on-first-retry avoids collecting heavy trace zips on passing tests while capturing every CI flake.',
+    explanation: 'on-first-retry saves heavy trace files only when a failing test retries, keeping normal CI runs fast.',
     topicFile: 'pw-trace-debugging.html',
   },
   {
@@ -605,7 +605,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`expect\(\s*results\.violations\s*\)\.toEqual\(\s*\[\]\s*\)`,
     ],
     hint: 'Await new AxeBuilder({ page }).analyze() then expect(results.violations).toEqual([]).',
-    explanation: 'AxeBuilder scans rendered DOM frames for WCAG violations inline inside standard E2E flows.',
+    explanation: 'AxeBuilder scans the real rendered page for WCAG accessibility issues right inside your normal tests.',
     topicFile: 'pw-modern-features.html',
   },
   {
@@ -621,7 +621,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`ws\.send\(`,
     ],
     hint: "Inside page.routeWebSocket('**/ws/ticker', (ws) => ...), register ws.onMessage(...) and call ws.send(...).",
-    explanation: 'Playwright 1.48+ routeWebSocket() mocks live bi-directional socket streams deterministically.',
+    explanation: 'routeWebSocket() (Playwright 1.48+) lets you control live two-way WebSocket messages without a real server.',
     topicFile: 'pw-modern-features.html',
   },
   {
@@ -659,7 +659,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`toContainText\(`,
     ],
     hint: 'Await mount(<Button ... />) and assert on the returned component locator.',
-    explanation: 'Playwright Component Testing mounts UI inside real Chromium/WebKit rather than simulated jsdom.',
+    explanation: 'Playwright Component Testing renders your component in a real browser instead of a simulated DOM like jsdom.',
     topicFile: 'pw-component-electron-ct.html',
   },
   {
@@ -680,8 +680,8 @@ export const codeDrills: readonly CodeDrill[] = [
   {
     id: 'drill-promise-all-settled-links',
     category: 'CI & Live Coding',
-    title: 'Verify multiple footer URLs concurrently via request',
-    prompt: 'Check every URL in `urls` concurrently with `Promise.all(urls.map((u) => request.get(u)))` and assert `res.ok()`.',
+    title: 'Check multiple footer URLs in parallel via request',
+    prompt: 'Check every URL in `urls` at the same time with `Promise.all(urls.map((u) => request.get(u)))` and check `res.ok()`.',
     starter: 'const responses = await Promise.all(',
     solution: 'const responses = await Promise.all(urls.map((u) => request.get(u)));\nfor (const res of responses) {\n  expect(res.ok()).toBe(true);\n}',
     requiredPatterns: [
@@ -690,7 +690,7 @@ export const codeDrills: readonly CodeDrill[] = [
       String.raw`res\.ok\(\)`,
     ],
     hint: 'Map urls to request.get(u) inside Promise.all(...), then loop over responses and assert res.ok().',
-    explanation: 'Fetching static link targets with request.get() inside Promise.all runs in milliseconds vs browser navigation.',
+    explanation: 'Checking links with request.get() inside Promise.all finishes in milliseconds instead of opening tabs one by one.',
     topicFile: 'pw-framework-design.html',
   },
 ];

@@ -204,7 +204,7 @@ await page.keyboard.press('ControlOrMeta+k'); // Opens command palette on Window
       <div class="sec" id="dom-tables">
         <div class="sec-label">📊 Live Coding #2</div>
         <h2>Dynamic Web Tables &amp; Safe <code>evaluate()</code></h2>
-        <p>A super common live-coding task: *"Find the row for product X in a dynamic table and verify or click its action button."* Always filter rows declaratively rather than looping with fragile row indices.</p>
+        <p>A super common live-coding task: *"Find the row for product X in a dynamic table and click or check its button."* Always filter rows by their text instead of looping with weak row numbers.</p>
         <pre><code>// Find row containing "Wireless Mouse" AND status "Shipped", then click "Track"
 const targetRow = page.getByRole('row')
   .filter({ hasText: 'Wireless Mouse' })
@@ -242,7 +242,7 @@ const scrollHeight = await page.getByTestId('feed').evaluate((el, offset) => {
         <div class="sec-label">📝 Summary</div>
         <h2>Key Takeaways</h2>
         <ul>
-          <li><code>frameLocator()</code> handles Stripe/3DS/nested iframes lazily with zero <code>switchTo()</code> boilerplate.</li>
+          <li><code>frameLocator()</code> waits for Stripe, 3DS, and nested iframes automatically—no messy <code>switchTo()</code> calls needed.</li>
           <li>CSS, role, and text locators pierce <strong>open Shadow DOM</strong> automatically; XPath does not.</li>
           <li>Use <code>setInputFiles()</code> (supports <code>Buffer</code>) or <code>waitForEvent('filechooser')</code> for uploads.</li>
           <li>Capture downloads with <code>Promise.all([page.waitForEvent('download'), click()])</code>.</li>

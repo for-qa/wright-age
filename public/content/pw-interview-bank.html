@@ -63,7 +63,7 @@
         <details class="interview-qa">
           <summary><span class="interview-badge">Core</span> 1. Why is Playwright faster and less flaky than Selenium WebDriver?</summary>
           <div class="interview-qa-body">
-            <p><strong>Answer:</strong> Selenium sends every command as a separate HTTP request over the W3C WebDriver protocol to a driver binary, which forwards it to the browser. Playwright maintains a <strong>single persistent WebSocket connection</strong> (CDP / custom browser protocol) for bidirectional event streaming, pairs it with <strong>built-in actionability auto-waiting</strong> and retrying web-first assertions, and isolates tests via lightweight <strong>BrowserContexts (~5ms)</strong> instead of launching new browsers.</p>
+            <p><strong>Answer:</strong> Selenium sends every step as a separate HTTP request to a driver binary, which adds network delay. Playwright keeps <strong>one open two-way WebSocket connection</strong> straight to the browser, waits for buttons and inputs automatically before acting, and gives each test a clean <strong>BrowserContext (~5ms)</strong> instead of booting a whole new browser.</p>
           </div>
         </details>
 
@@ -98,7 +98,7 @@
         <details class="interview-qa">
           <summary><span class="interview-badge">Core</span> 6. How does Playwright handle Shadow DOM and iframes?</summary>
           <div class="interview-qa-body">
-            <p><strong>Answer:</strong> Playwright's CSS, role, and text locators <strong>pierce open Shadow DOM automatically</strong> with zero extra code (though XPath does not, and closed shadow roots cannot be accessed externally). For <code>&lt;iframe&gt;</code> elements, use <code>page.frameLocator(selector)</code> (or <code>locator.contentFrame()</code>), which lazily auto-waits without Selenium-style <code>switchTo()</code> state bugs.</p>
+            <p><strong>Answer:</strong> Playwright’s CSS, role, and text locators <strong>reach inside open Shadow DOM automatically</strong> with zero extra code (though XPath does not, and closed shadow roots are locked). For <code>&lt;iframe&gt;</code> elements, use <code>page.frameLocator(selector)</code> (or <code>locator.contentFrame()</code>)—it waits automatically without Selenium’s tricky <code>switchTo()</code> state bugs.</p>
           </div>
         </details>
       </div>
@@ -110,14 +110,14 @@
         <details class="interview-qa">
           <summary><span class="interview-badge">Senior</span> 7. Why should you prefer custom Fixtures over <code>beforeEach</code> / <code>afterEach</code>?</summary>
           <div class="interview-qa-body">
-            <p><strong>Answer:</strong> Fixtures are <strong>lazy</strong> (only execute for tests that request them), <strong>composable</strong> (can depend on each other in a DAG and be combined with <code>mergeTests()</code>), <strong>encapsulated</strong> (setup and teardown live in one function around <code>await use(val)</code>, with teardown guaranteed even on test failure), and support <code>{ scope: 'worker' }</code> for expensive per-worker setup.</p>
+            <p><strong>Answer:</strong> Fixtures are <strong>on-demand</strong> (they only run for tests that ask for them), <strong>reusable</strong> (fixtures can depend on each other and combine via <code>mergeTests()</code>), and <strong>self-contained</strong> (setup and cleanup live in one place around <code>await use(val)</code>, so cleanup still runs even if a test fails). You can also set <code>{ scope: 'worker' }</code> when expensive setup only needs to run once per worker.</p>
           </div>
         </details>
 
         <details class="interview-qa">
           <summary><span class="interview-badge">Senior</span> 8. What is the <code>request.storageState()</code> gotcha for SPAs using JWTs in <code>localStorage</code> or <code>sessionStorage</code>?</summary>
           <div class="interview-qa-body">
-            <p><strong>Answer:</strong> <code>request.storageState()</code> only captures HTTP cookies set by the server. If a React/Angular app receives a JWT in JSON and stores it in <code>localStorage</code>, you must either run the login in a browser <code>page</code> during setup and call <code>context.storageState()</code>, or write the <code>origins</code> array manually. Note also that <code>storageState</code> does <strong>not</strong> persist <code>sessionStorage</code>—for that, inject it with <code>page.addInitScript()</code>.</p>
+            <p><strong>Answer:</strong> <code>request.storageState()</code> only saves HTTP cookies set by the server. If your React/Angular app saves a login JWT in <code>localStorage</code>, log in with a browser <code>page</code> during setup and call <code>context.storageState()</code> (or write the <code>origins</code> array yourself). Also note that <code>storageState</code> never saves <code>sessionStorage</code>—use <code>page.addInitScript()</code> for that.</p>
           </div>
         </details>
 
@@ -138,7 +138,7 @@
         <details class="interview-qa">
           <summary><span class="interview-badge">Senior</span> 11. Why do visual screenshot tests fail in CI when baselines were generated on macOS?</summary>
           <div class="interview-qa-body">
-            <p><strong>Answer:</strong> Font smoothing, anti-aliasing, and scrollbar rendering differ between macOS/Windows and Linux CI runners (plus Playwright suffixes snapshots by OS by default). Always generate and verify visual baselines inside the <strong>official Playwright Docker image matching your exact <code>@playwright/test</code> version</strong>.</p>
+            <p><strong>Answer:</strong> macOS, Windows, and Linux draw fonts, smooth text, and show scrollbars differently (and Playwright names screenshot files by OS by default). Always create and check visual baselines inside the <strong>official Playwright Docker image matching your exact <code>@playwright/test</code> version</strong>.</p>
           </div>
         </details>
 
@@ -230,7 +230,7 @@ await expect(page.getByText('Failed to load products')).toBeVisible();</code></p
             <pre><code>const promoOrClose = page.getByRole('button', { name: 'Apply' })
   .or(page.getByRole('button', { name: 'Close' }));
 await promoOrClose.click();</code></pre>
-            <p><strong>What goes wrong:</strong> If <em>both</em> "Apply" and "Close" buttons are visible simultaneously, <code>.or()</code> matches 2 elements and fails with a <strong>strict mode violation</strong>! Use <code>.or()</code> for mutually exclusive states, or add <code>.first()</code> if both may coexist.</p>
+            <p><strong>What goes wrong:</strong> If <em>both</em> "Apply" and "Close" buttons appear on screen at the same time, <code>.or()</code> matches 2 buttons and fails with a <strong>strict mode error</strong>! Use <code>.or()</code> when only one can appear, or add <code>.first()</code> if both can appear together.</p>
           </div>
         </details>
 
@@ -330,7 +330,7 @@ expect(cards.length).toBe(10);</code></pre>
             <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">iframes / Popups / Files</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>frameLocator()</code>, <code>Promise.all([waitForEvent(...), click()])</code>, <code>setInputFiles()</code></td></tr>
             <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Fixtures &amp; Auth</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Lazy DI, teardown after <code>use()</code>, <code>{ scope: 'worker' }</code>, <code>parallelIndex</code>, <code>storageState</code></td></tr>
             <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">Modern APIs</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>page.clock</code>, <code>toMatchAriaSnapshot</code>, <code>expect.poll</code>/<code>toPass</code>, <code>@axe-core/playwright</code></td></tr>
-            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">CI at Scale</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>{ tag: '@smoke' }</code>, <code>--shard</code> + <code>blob</code> + <code>merge-reports</code>, <code>forbidOnly</code>, Docker parity</td></tr>
+            <tr><td style="padding:0.5rem; border-bottom: 1px solid var(--border);">CI at Scale</td><td style="padding:0.5rem; border-bottom: 1px solid var(--border);"><code>{ tag: '@smoke' }</code>, <code>--shard</code> + <code>blob</code> + <code>merge-reports</code>, <code>forbidOnly</code>, matching Docker image</td></tr>
           </tbody>
         </table>
       </div>

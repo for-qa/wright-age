@@ -24,80 +24,80 @@ const ORAL_PROMPTS: readonly OralPrompt[] = [
     tag: 'System Design',
     title: '300-Test CI Framework Architecture',
     question:
-      'Whiteboard Prompt: Design a scalable Playwright TypeScript architecture for 300 e-commerce tests running across 16 parallel CI runners under 6 minutes.',
+      'Whiteboard Prompt: Design a Playwright TypeScript setup for 300 e-commerce tests that runs across 16 CI runners in under 6 minutes.',
     signals: [
-      'Separate Spec (what) -> Flow (multi-page) -> Page/Component (lazy Locators)',
-      'Auth setup project generating role-specific storageState + parallelIndex worker isolation',
-      'API Arrange seeding (request fixture / factories) to avoid slow UI setup',
-      'CI matrix with --shard + --reporter=blob -> merge-reports + trace on-first-retry',
-      'Clear test pyramid boundaries + forbidOnly: !!process.env.CI + ESLint await guards',
+      'Split layers cleanly: Specs (what to test) -> Flows (user journeys) -> Pages/Components (locators)',
+      'Log in once in an auth setup project, save storageState per role, and isolate worker accounts via parallelIndex',
+      'Seed cart/order test data with API calls (request fixture) instead of slow UI setup clicks',
+      'Run CI across shards with --shard and --reporter=blob, merge reports, and save traces on first retry',
+      'Keep unit/math checks in unit tests, block test.only in CI (forbidOnly), and lint for missing awaits',
     ],
     blueprint:
-      'Start from the 5-step rubric: (1) Boundaries — push unit/tax permutations to Vitest and API schemas to request tests, keeping E2E for core journeys. (2) Repo layers — specs -> flows -> pages/components with strict ESLint rules (missing-playwright-await). (3) Auth & Isolation — auth.setup.ts generates storageState per role once, workers use parallelIndex accounts or API-seeded IDs. (4) CI topology — 4 shards x 4 workers with Docker tag matched to @playwright/test, blob reporter + merge-reports, forbidOnly enabled. (5) Telemetry — trace: on-first-retry and JSON reporter tracking flaky rate < 1%.',
+      'Cover these 5 parts step by step: (1) Test scope — run tax and pricing math in fast unit tests and API checks with request, keeping browser tests for key user journeys. (2) Folder layers — separate specs, multi-page flows, and Page Objects, guarded by ESLint rules like missing-playwright-await. (3) Auth & isolation — sign in once via auth.setup.ts to save storageState, and give each parallel worker its own account or API-created data. (4) CI setup — split into 4 shards × 4 workers in the matching Playwright Docker image, combine blob reports, and block .only commits with forbidOnly. (5) Debugging — keep trace set to on-first-retry and track flaky test rates under 1%.',
   },
   {
     id: 'oral-flake-triage',
     tag: 'Live Debugging',
     title: 'Passes Locally, Flakes 30% in Linux CI',
     question:
-      'Diagnostic Prompt: A checkout spec passes 100% locally on macOS, yet fails intermittently ~30% of the time in GitHub Actions Linux CI. Walk through your exact triage sequence aloud.',
+      'Debug Prompt: A checkout test passes 100% on your MacBook, yet fails ~30% of the time in GitHub Actions Linux CI. Walk through how you debug it.',
     signals: [
-      'Inspect uploaded CI trace.zip timeline, before/after DOM snapshots, and Network tab first',
-      'Check async races (missing await, non-retrying textContent(), missing Promise.all on navigation/popups)',
-      'Audit parallel worker state collisions when multiple CI workers touch shared user carts',
-      'Compare OS differences (Linux Docker fonts/anti-aliasing for screenshots, slower CI CPU)',
-      'Reject waitForTimeout() or { force: true } band-aids; explain deterministic signal fix',
+      'Open the failed CI trace.zip first to check the timeline, before/after screenshots, and Network tab',
+      'Look for timing bugs: a missing await, a one-shot textContent() read, or clicking before waitForResponse/Promise.all',
+      'Check if parallel CI workers are editing the same shared user or cart at the same time',
+      'Check Linux vs macOS differences (CI slower CPU, Docker fonts/rendering for screenshots)',
+      'Avoid waitForTimeout() or { force: true } shortcuts; fix the real waiting condition instead',
     ],
     blueprint:
-      'Step 1: Download the failed run trace.zip and open Trace Viewer (never guess blindly). Step 2: Scrub to the failing action frame — check whether a spinner overlay blocked click (receivable check), an API returned 500/slow in Network, or an unhandled console error fired. Step 3: Check if parallel workers mutated shared test data or if a point-in-time read (isVisible/textContent) raced async rendering. Step 4: If visual, pin official Playwright Docker image with animations disabled. Fix the root sync point and verify via --repeat-each=10.',
+      'Step 1: Open the failed trace.zip in Trace Viewer instead of guessing. Step 2: Scrub to the failing step—see if a loading spinner covered the button, if an API timed out in Network, or if a console error appeared. Step 3: Check whether parallel workers shared test data, or if textContent()/isVisible() ran before data loaded. Step 4: For visual diffs, run in the official Playwright Docker image and turn off animations. Fix the root cause and stress-test it with --repeat-each=10.',
   },
   {
     id: 'oral-star-impact',
     tag: 'Behavioral STAR',
     title: 'Cutting CI Runtime & Flaky Tests',
     question:
-      'STAR Prompt: Tell me about a time you turned around a slow or flaky automation suite and drove measurable engineering impact.',
+      'STAR Prompt: Tell me about a time you fixed a slow or flaky test suite and made a clear impact on your team.',
     signals: [
-      'Quantified Baseline (e.g., ~40–45m sequential CI runtime, 20%+ intermittent failures)',
-      'Concrete Technical Actions (eliminated sleeps, API storageState setup, CI sharding)',
-      'Clear Before -> After Metrics (e.g., 45m -> 5m CI, flake rate dropped below 1%)',
-      'Engineering Trade-offs (PR @smoke gate vs full nightly regression, trace storage balance)',
-      'Preventative Guardrails (ESLint playwright plugin + 7-day flake quarantine SLA)',
+      'Give a real starting point (for example, ~45 min sequential CI runs and 20%+ random failures)',
+      'Share concrete engineering fixes (removed sleeps, switched to API storageState login, added CI sharding)',
+      'Give clear before-and-after results (such as 45m down to 5m CI, and flake rate under 1%)',
+      'Explain practical trade-offs (fast @smoke check on every PR vs full nightly suite, keeping traces only on retry)',
+      'Mention long-term habits (ESLint rules and a 7-day fix-or-quarantine rule for flaky tests)',
     ],
     blueprint:
-      'Situation: Our legacy checkout suite ran ~45 minutes per PR with ~23% transient failures, causing devs to ignore red CI. Task: Bring PR feedback under 8 minutes and restore merge trust. Action: Migrated flaky journeys incrementally via Strangler Fig to Playwright, replaced UI logins in beforeEach with API storageState setup, eliminated fixed waits with web-first assertions, and enabled 4 CI shards with blob merge-reports. Result: CI dropped from 45m to ~5m, flake rate fell below 1%, and we locked in ESLint missing-await checks plus JSON retry alerts.',
+      'Situation: Our legacy checkout suite took ~45 minutes per PR with ~23% random failures, so developers started ignoring red builds. Task: Cut PR wait time under 8 minutes and rebuild trust in CI. Action: Moved flaky tests over piece by piece to Playwright, replaced slow UI logins with saved storageState files, replaced fixed sleeps with retrying assertions, and split runs across 4 CI shards. Result: CI dropped from 45 minutes to ~5 minutes, flakiness fell under 1%, and ESLint caught missing awaits before code even merged.',
   },
   {
     id: 'oral-pyramid-conflict',
     tag: 'Leadership',
     title: 'Aligning Engineering on Test Pyramid Scope',
     question:
-      'Collaboration Prompt: An engineering lead asks QA to automate 80 backend pricing permutations through full browser E2E specs in Playwright. How do you respond?',
+      'Teamwork Prompt: An engineering lead asks QA to test 80 backend pricing rules through full Playwright browser specs. How do you handle it?',
     signals: [
-      'Align on shared goal first (catching billing regressions fast without CI bottlenecks)',
-      'Present runtime math (~4s/browser test vs ~2ms/unit test = minutes wasted per PR)',
-      'Propose layered coverage: unit tests for tax math, Playwright request/route for edge UI',
-      'Keep 1–2 real browser smoke journeys proving UI wiring to the backend calculation',
-      'Stay constructive and data-driven without escalating or blaming',
+      'Agree on the shared goal first: catch every pricing bug without slowing down deploys',
+      'Show simple speed math (~4s per browser test vs ~2ms per unit test adds huge CI delays)',
+      'Suggest smarter layers: unit/API tests check all 80 math rules, while page.route() tests UI error states',
+      'Keep 1–2 full browser tests to prove the real checkout UI connects properly to pricing',
+      'Keep the tone helpful and data-driven rather than defensive',
     ],
     blueprint:
-      'Acknowledge the underlying goal—zero pricing bugs in production—then walk through the execution math: running 80 browser permutations adds ~5–10 minutes of redundant Chromium spin-up per PR. Propose covering all 80 tax/discount boundary permutations in fast unit/API contract suites running in <2 seconds, while keeping 2 Playwright browser tests (full checkout happy path + mocked payment/promo error state) to verify end-to-end UI rendering cleanly.',
+      'Start by agreeing on the goal—zero pricing bugs in production—then walk through the time cost: running 80 full browser tests adds 5–10 minutes of redundant browser startup on every PR. Suggest testing all 80 tax and discount rules in fast unit/API tests that finish in under 2 seconds, while keeping 2 Playwright browser tests (normal checkout + mocked error state) to make sure the real UI displays prices right.',
   },
   {
     id: 'oral-postmortem',
     tag: 'Ownership',
     title: 'Production Escape Blameless Post-Mortem',
     question:
-      'Accountability Prompt: A critical checkout bug reached production even though Playwright CI stayed green. How do you explain what happened and prevent repeats?',
+      'Ownership Prompt: A serious checkout bug reached production even though Playwright CI stayed green. How do you explain what happened and prevent it next time?',
     signals: [
-      'Blameless ownership without deflecting responsibility onto developers or PMs',
-      'Identify the concrete gap (e.g., over-mocked route payload hiding API schema drift, or missing mobile Safari project)',
-      'Explain immediate verification and new systemic guard added to CI',
-      'Balance mock isolation with real staging/contract validation (e.g., HAR refresh / Zod schema checks)',
-      'Document and share preventive checklist across engineering squads',
+      'Own the test gap openly without blaming developers or product managers',
+      'Pinpoint what slipped through (for example, an outdated API mock hid a backend field rename, or Safari was skipped)',
+      'Explain both the immediate fix and the permanent CI check you added',
+      'Balance mocked speed tests with real unmocked staging checks or API schema validation',
+      'Share the short checklist with the rest of the team so other squads avoid the same gap',
     ],
     blueprint:
-      'Own the coverage gap transparently: CI stayed green because our spec mocked POST /api/checkout with an outdated fixture payload while backend renamed a required field. Immediate fix: added an API schema/contract test verifying real response shapes alongside a hybrid staging smoke test that hits the real checkout endpoint without mocks, plus automated alerts on stale HAR/mock drift.',
+      'Own the gap clearly: CI stayed green because our test mocked POST /api/checkout with an old JSON response, even after the backend renamed a required field. Immediate fix: added an unmocked staging smoke test for checkout plus an API contract test against the real backend, and set up alerts when recorded HAR/mock files go stale.',
   },
 ];
 
@@ -137,11 +137,11 @@ export function OralInterviewTrainer() {
     });
   };
 
-  let rubricVerdict = 'Practice hitting at least 4 of 5 Senior Signals aloud.';
+  let rubricVerdict = 'Try to hit at least 4 of the 5 points out loud.';
   if (hitCount >= 4) {
-    rubricVerdict = 'Strong Lead/Senior Signal — structured, metrics-driven, and trade-off aware.';
+    rubricVerdict = 'Strong Lead/Senior Signal — clear, metric-backed, and practical.';
   } else if (hitCount >= 2) {
-    rubricVerdict = 'Solid Baseline — sharpen specific Playwright APIs, metrics, or trade-offs.';
+    rubricVerdict = 'Good Start — add a few specific APIs, numbers, or trade-offs.';
   }
 
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
@@ -206,7 +206,7 @@ export function OralInterviewTrainer() {
           id="oral-outline-notes"
           className="code-drill-textarea"
           rows={4}
-          placeholder="Outline your STAR metrics or 5 whiteboard layers here before speaking aloud (90s target)..."
+          placeholder="Jot down quick STAR bullet points or your 5 design steps before speaking out loud (aim for 90s)..."
           value={notes[prompt.id] ?? ''}
           onChange={(e) => setNotes((prev) => ({ ...prev, [prompt.id]: e.target.value }))}
           onKeyDown={(e) =>

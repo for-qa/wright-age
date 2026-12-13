@@ -6,7 +6,7 @@ export const sandboxScenarios: readonly SandboxScenario[] = [
     title: '1. Strict Mode & .filter() Scoping',
     category: 'Locators',
     description:
-      'There are TWO "Add to Cart" buttons in the store. Run the starter code first to see Playwright throw a real strict mode violation—then fix it by filtering to the "Wireless Headphones" card.',
+      'Two "Add to Cart" buttons exist on this page. Run the starter code first to see Playwright throw a strict mode error, then narrow it down to the "Wireless Headphones" card.',
     starterCode: `// Try running this as-is to trigger a Strict Mode Violation!
 await page.getByRole('button', { name: 'Add to Cart' }).click();
 await expect(page.getByTestId('cart-count')).toHaveText('1');`,
@@ -21,7 +21,7 @@ await expect(page.getByTestId('cart-count')).toHaveText('1');`,
     title: '2. Race Condition vs Web-First Expect',
     category: 'Auto-Wait',
     description:
-      'Adding to cart takes ~280ms via an async API call. Run the buggy starter code to watch a non-retrying textContent() assertion fail with "0"—then switch to web-first toHaveText("1").',
+      'Adding to the cart takes ~280ms over a fake network call. Run the buggy starter code to see textContent() grab "0" too early, then switch to toHaveText("1") so Playwright waits automatically.',
     starterCode: `await page.getByTestId('product-card').filter({ hasText: 'Mechanical Keyboard' })
   .getByRole('button', { name: 'Add to Cart' }).click();
 
@@ -41,7 +41,7 @@ await expect(page.getByTestId('cart-count')).toHaveText('1');`,
     title: '3. Mock Declined Payment (page.route)',
     category: 'Network',
     description:
-      'Intercept **/api/payments/process BEFORE clicking "Pay Now" to return HTTP 400 with `{ message: "Your card was declined." }`, then assert the alert message.',
+      'Set up page.route() BEFORE clicking "Pay Now" to return HTTP 400 with `{ message: "Your card was declined." }`, then check that the error alert appears.',
     starterCode: `// Register route BEFORE triggering Pay Now
 await page.route('**/api/payments/process', async (route) => {
   // TODO: fulfill with status 400 and JSON error message
@@ -66,7 +66,7 @@ await expect(page.getByRole('alert')).toContainText('card was declined');`,
     title: '4. Payment iframe (frameLocator)',
     category: 'DOM Edge Cases',
     description:
-      'The card number input lives inside <iframe title="Stripe">. Fill "4242424242424242" inside the iframe using frameLocator(), then click "Pay Now" on the main page.',
+      'The card input sits inside <iframe title="Stripe">. Fill "4242424242424242" inside that frame with frameLocator(), then click "Pay Now" on the main page.',
     starterCode: `// Target the embedded Stripe iframe without switchTo()
 const cardFrame = page.frameLocator('iframe[title="Stripe"]');
 // TODO: fill placeholder 'Card number' with '4242424242424242'
@@ -86,7 +86,7 @@ await expect(page.getByText('Order Confirmed')).toBeVisible();`,
     title: '5. Open Shadow DOM Piercing',
     category: 'DOM Edge Cases',
     description:
-      'The "Express Buy" button lives inside an open Shadow DOM web component (<quick-buy-widget>). Click it directly with getByRole—Playwright pierces open Shadow DOM automatically!',
+      'The "Express Buy" button lives inside an open Shadow DOM component (<quick-buy-widget>). Click it normally with getByRole—Playwright looks inside open Shadow DOM automatically.',
     starterCode: `// No .shadowRoot traversal needed in Playwright!
 await page.getByRole('button', { name: 'Express Buy' }).click();
 await expect(page.getByTestId('cart-count')).toHaveText('1');`,
@@ -100,7 +100,7 @@ await expect(page.getByTestId('cart-count')).toHaveText('1');`,
     title: '6. Native confirm() Dialog Handling',
     category: 'DOM Edge Cases',
     description:
-      'Clicking "Clear Cart" opens a confirm() dialog. Without a listener, Playwright auto-dismisses it and the cart stays at 1. Arm page.once("dialog") BEFORE clicking!',
+      'Clicking "Clear Cart" opens a browser confirm() popup. Without a listener, Playwright clicks Cancel by default and the cart stays at 1. Set up page.once("dialog") BEFORE clicking!',
     starterCode: `await page.getByRole('button', { name: 'Express Buy' }).click();
 await expect(page.getByTestId('cart-count')).toHaveText('1');
 
@@ -123,7 +123,7 @@ await expect(page.getByTestId('cart-count')).toHaveText('0');`,
     title: '7. Promo Code + waitForResponse()',
     category: 'Network & Waits',
     description:
-      'Fill promo code "SAVE20", click "Apply" while awaiting the `/api/promo` response via Promise.all, and assert `-$25.99` appears.',
+      'Type promo code "SAVE20", click "Apply" while listening for `/api/promo` with Promise.all, then check that `-$25.99` appears.',
     starterCode: `await page.getByPlaceholder('Promo code').fill('SAVE20');
 
 await Promise.all([
@@ -148,7 +148,7 @@ await expect(page.getByTestId('discount-amount')).toHaveText('-$25.99');`,
     title: '8. Virtual Timer with page.clock',
     category: 'Modern APIs',
     description:
-      'Checkout shows a 15:00 reservation countdown. Install page.clock and fast-forward "15:00" instantly to verify "Reservation expired" appears without waiting.',
+      'Checkout shows a 15:00 hold timer. Install page.clock and jump ahead "15:00" instantly to test "Reservation expired" without waiting in real time.',
     starterCode: `await page.clock.install();
 await expect(page.getByTestId('countdown')).toHaveText('15:00');
 

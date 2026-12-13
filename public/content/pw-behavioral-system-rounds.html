@@ -86,7 +86,7 @@
           <div class="interview-qa-body">
             <p><strong>Situation:</strong> Checkout E2E tests failed ~25% of CI runs, causing engineers to re-run builds blindly.<br>
             <strong>Task:</strong> Restore PR confidence under 10 minutes.<br>
-            <strong>Action:</strong> Enabled <code>trace: 'on-first-retry'</code>, analyzed retry telemetry, replaced <code>waitForTimeout</code> &amp; raw <code>textContent()</code> checks with web-first assertions, moved login to API <code>storageState</code>, and partitioned test accounts via <code>parallelIndex</code>.<br>
+            <strong>Action:</strong> Turned on <code>trace: 'on-first-retry'</code>, checked retry stats, replaced <code>waitForTimeout</code> and <code>textContent()</code> with retrying assertions, moved login into API <code>storageState</code>, and gave each worker its own test account via <code>parallelIndex</code>.<br>
             <strong>Result:</strong> Suite flakiness dropped below 1% and runtime fell from 40+ min to ~5 min with sharding.</p>
           </div>
         </details>
@@ -96,7 +96,7 @@
           <div class="interview-qa-body">
             <p><strong>Situation:</strong> Dynamic product cards had identical unlabeled icon buttons, forcing brittle CSS paths.<br>
             <strong>Task:</strong> Make tests resilient without slowing feature teams.<br>
-            <strong>Action:</strong> First adopted <code>getByRole</code> + accessible ARIA labels (improving real user accessibility too!), and only proposed minimal <code>data-testid</code> attributes on ambiguous SKU containers via a tiny shared PR.<br>
+            <strong>Action:</strong> First adopted <code>getByRole</code> + clear ARIA labels (improving real user accessibility too!), and only proposed minimal <code>data-testid</code> attributes on look-alike SKU cards via a tiny shared PR.<br>
             <strong>Result:</strong> Zero selector-related false failures over the next two quarters and better screen-reader compliance.</p>
           </div>
         </details>
@@ -107,7 +107,7 @@
             <p><strong>Situation:</strong> Legacy suite blocked deployments for 45 minutes and needed dedicated Grid maintenance.<br>
             <strong>Task:</strong> Prove Playwright ROI without halting product delivery.<br>
             <strong>Action:</strong> Built a 2-week pilot on the top 10 revenue-critical checkout specs using the Strangler Fig approach, comparing flake rate, debug time via Trace Viewer, and GitHub Actions cost.<br>
-            <strong>Result:</strong> Cut debug triage from 30 min to ~5 min and won buy-in for incremental migration.</p>
+            <strong>Result:</strong> Cut failure debugging from 30 min to ~5 min and won buy-in for gradual migration.</p>
           </div>
         </details>
       </div>
@@ -133,7 +133,7 @@
         <details class="interview-qa">
           <summary><span class="interview-badge">STAR #6</span> "A test fails 1 hour before a critical release—what do you do?"</summary>
           <div class="interview-qa-body">
-            <p><strong>Framework:</strong> Triage via Trace Viewer + Network tab immediately to distinguish real regression vs. env/test bug. Verify manually/via API if ambiguous. Never blindly force-merge; if confirmed a test-only race, fix/quarantine with a tracked SLA ticket after verifying the product path cleanly.</p>
+            <p><strong>Framework:</strong> Check Trace Viewer and the Network tab right away to tell a real product bug apart from an environment or test issue. Double-check manually or via API if needed. Never force-merge blindly—if it's only a flaky test race, fix or quarantine it with a tracked ticket after verifying the user flow works.</p>
           </div>
         </details>
       </div>
@@ -145,8 +145,8 @@
           <li><strong>Requirements &amp; Scale:</strong> Ask test count, release frequency, target browsers, auth type (SSO/JWT), and PR time budget (&lt;5 min).</li>
           <li><strong>Test Pyramid Boundaries:</strong> State explicitly what stays in Unit/API vs. Playwright E2E.</li>
           <li><strong>Architecture &amp; Isolation:</strong> <code>mergeTests()</code> custom fixtures, POM + components, worker-scoped auth / <code>parallelIndex</code> data isolation.</li>
-          <li><strong>Reliability &amp; Quality Gates:</strong> <code>eslint-plugin-playwright</code>, strict TS, `on-first-retry` traces, flake telemetry &amp; quarantine SLA.</li>
-          <li><strong>CI/CD &amp; Observability:</strong> Tiered <code>{ tag: '@smoke' }</code> PR gates, N-way `--shard` + `blob` + `merge-reports`, Docker image parity for visual tests.</li>
+          <li><strong>Reliability &amp; Quality Gates:</strong> <code>eslint-plugin-playwright</code>, strict TypeScript, <code>on-first-retry</code> traces, and retry tracking with a fix SLA.</li>
+          <li><strong>CI/CD &amp; Observability:</strong> Tiered <code>{ tag: '@smoke' }</code> PR gates, N-way `--shard` + `blob` + `merge-reports`, matching Docker images for visual tests.</li>
         </ol>
       </div>
 
@@ -160,7 +160,7 @@
           </li>
           <li style="margin-bottom: 1rem;">
             ❌ <strong>Rambling behavioral stories with no metrics:</strong> "We made tests better."
-            <br>✅ <strong>Quantify every Result:</strong> runtime (45m → 5m), flake rate (23% → &lt;1%), triage time (30m → 5m).
+            <br>✅ <strong>Quantify every Result:</strong> runtime (45m → 5m), flake rate (23% → &lt;1%), debug time (30m → 5m).
           </li>
           <li>
             ❌ <strong>Designing a whiteboard framework without mentioning test data isolation:</strong> #1 senior gap.
@@ -175,7 +175,7 @@
         <ul>
           <li>Use the **4-Beat Think-Aloud Protocol** so interviewers see structured engineering judgment from second one.</li>
           <li>Never bluff on exact flag syntax—state the architectural mechanism cleanly and honestly.</li>
-          <li>Prepare **6 quantified STAR stories** covering flakiness, testability friction, CI ROI, prod escapes, pyramid pushback, and release triage.</li>
+          <li>Prepare **6 real STAR stories** covering flakiness, selector pushback, CI speed ROI, production escapes, pyramid pushback, and release-day debugging.</li>
           <li>Use the **Drill Gym (`/drill`)** with Active-Recall Blind Mode until every topic hits **Muscle Memory Locked 🔒**.</li>
         </ul>
       </div>

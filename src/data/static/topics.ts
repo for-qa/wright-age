@@ -3,7 +3,7 @@ import type { Topic } from '../../core/entities/Topic';
 export const topics: Topic[] = [
   // ── Phase 1 — Foundation ─────────────────────────────────────────
   { file: 'pw-why-playwright.html', title: 'Why Playwright in 2026', number: '1', category: 'Foundation',
-    desc: 'Selenium vs Playwright — flaky tests, architecture, auto-wait, e-commerce impact, and career context.',
+    desc: 'Compare Selenium and Playwright to see how auto-waiting and fast connections cut flaky tests.',
     tags: [
       { label: 'Selenium', color: 'var(--amber)', bg: 'var(--amber-bg)' },
       { label: 'Auto-Wait', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -13,7 +13,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 1 — Getting Started & Setup ──────────────────────────────
   { file: 'pw-setup-first-test.html', title: 'Setup & First Test', number: '2', category: 'Setup',
-    desc: 'Install Playwright, write your first e-commerce test on Sauce Demo, run it in multiple modes, and tune config for checkout flows.',
+    desc: 'Install Playwright, write your first Sauce Demo checkout test, and learn how to configure test runs.',
     tags: [
       { label: 'Install', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'Sauce Demo', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -23,7 +23,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 2 — Locators & Selectors ───────────────────────────────
   { file: 'pw-locators.html', title: 'Locator Strategies', number: '3', category: 'Locators',
-    desc: 'Locator hierarchy, getByRole, getByText, getByTestId, chaining, e-commerce patterns, and debugging brittle selectors.',
+    desc: 'Pick resilient selectors like getByRole and getByTestId so tests keep passing when CSS changes.',
     tags: [
       { label: 'getByRole', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'getByTestId', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -33,7 +33,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 2 — Locators & Selectors (continued) ───────────────────
   { file: 'pw-auto-wait.html', title: 'Auto-Wait & Web-First Assertions', number: '4', category: 'Assertions',
-    desc: 'Race conditions, actionability checks, web-first expect(), soft assertions, timeouts, and when explicit waits are needed.',
+    desc: 'Let Playwright wait for elements automatically and use retrying expect() checks instead of fixed sleeps.',
     tags: [
       { label: 'Auto-Wait', color: 'var(--green)', bg: 'var(--green-bg)' },
       { label: 'expect()', color: 'var(--blue)', bg: 'var(--blue-bg)' },
@@ -43,7 +43,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 3 — Test Architecture ──────────────────────────────────
   { file: 'pw-page-object-model.html', title: 'Page Object Model for E-Commerce', number: '5', category: 'Architecture',
-    desc: 'Three-layer POM, BasePage, cart/checkout page objects, components, flows, and maintainable spec structure.',
+    desc: 'Organize locators, reusable components, and user flows so UI updates only need changes in one spot.',
     tags: [
       { label: 'POM', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'Components', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -53,7 +53,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 3 — API & Speed ────────────────────────────────────────
   { file: 'pw-api-hybrid.html', title: 'API Testing & Hybrid Workflows', number: '6', category: 'API',
-    desc: 'request fixture, API auth with storageState, hybrid setup, test data factories, contract validation, and performance gains.',
+    desc: 'Speed up tests by logging in and seeding test data with fast API calls instead of clicking through UI forms.',
     tags: [
       { label: 'request', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'Hybrid', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -63,7 +63,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 3 — Network & Edge Cases ───────────────────────────────
   { file: 'pw-network-mocking.html', title: 'Network Interception & Mocking', number: '7', category: 'Network',
-    desc: 'page.route fulfill/continue/abort, payment and inventory mocks, HAR playback, offline mode, and mock fixtures.',
+    desc: 'Catch and stub network calls with page.route() to test declined payments, errors, and offline states safely.',
     tags: [
       { label: 'page.route', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'HAR', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -73,7 +73,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 4 — Visual & Mobile ────────────────────────────────────
   { file: 'pw-visual-mobile.html', title: 'Visual & Mobile Testing', number: '8', category: 'Visual',
-    desc: 'toHaveScreenshot baselines, masking dynamic content, device profiles, responsive breakpoints, mobile UX, and CI with Docker.',
+    desc: 'Catch overlapping layouts with screenshot checks, hide dynamic content, and test across mobile screen sizes.',
     tags: [
       { label: 'Screenshots', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'devices', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -83,7 +83,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 4 — Debugging ────────────────────────────────────────────
   { file: 'pw-trace-debugging.html', title: 'Debugging with Trace Viewer', number: '9', category: 'Debugging',
-    desc: 'Inspector, page.pause, Trace Viewer, UI Mode, flaky test patterns, e-commerce debug logs, and CI trace artifacts.',
+    desc: 'Inspect failing CI runs step by step with Trace Viewer, UI Mode, and the Playwright Inspector.',
     tags: [
       { label: 'Trace Viewer', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: '--debug', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -93,7 +93,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 5 — CI/CD & Scale ────────────────────────────────────────
   { file: 'pw-ci-parallel.html', title: 'CI/CD & Parallel Execution', number: '10', category: 'CI/CD',
-    desc: 'GitHub Actions, workers, sharding, blob reports, native { tag } filtering, staging secrets, and scaling to 200+ tests in minutes.',
+    desc: 'Split large suites across GitHub Actions workers and shards so 200+ tests finish in a few minutes.',
     tags: [
       { label: 'GitHub Actions', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'Sharding', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -103,7 +103,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 6 — Browser Internals & Edge Cases ───────────────────────
   { file: 'pw-browser-contexts.html', title: 'Browser, Contexts & Strict Mode', number: '11', category: 'Internals',
-    desc: 'Browser vs BrowserContext vs Page, multi-user sessions, tabs & popups, Promise.all concurrency rule, strict mode, and .or()/.and().',
+    desc: 'See how BrowserContext gives each test a clean ~5ms session, handles extra tabs, and prevents strict-mode bugs.',
     tags: [
       { label: 'BrowserContext', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'Multi-Tab', color: 'var(--teal)', bg: 'var(--teal-bg)' },
@@ -112,7 +112,7 @@ export const topics: Topic[] = [
     ],
   },
   { file: 'pw-dom-edge-cases.html', title: 'iframes, Shadow DOM, Files & Dialogs', number: '12', category: 'Edge Cases',
-    desc: 'Stripe/nested frameLocator, automatic Shadow DOM piercing, file uploads & downloads, alert/confirm dialogs, drag-and-drop, and tables.',
+    desc: 'Handle tricky UI controls: Stripe iframes, Shadow DOM elements, file uploads, downloads, popups, and tables.',
     tags: [
       { label: 'frameLocator', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'Shadow DOM', color: 'var(--violet)', bg: 'var(--violet-bg)' },
@@ -122,7 +122,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 6 — Senior SDET Architecture ─────────────────────────────
   { file: 'pw-fixtures-advanced.html', title: 'Custom Fixtures & Worker Isolation', number: '13', category: 'Senior SDET',
-    desc: 'base.extend() DI, test vs worker scope, parallelIndex account isolation, auto/option fixtures, mergeTests(), and test.step().',
+    desc: 'Build reusable test.extend() helpers, share worker setup safely, and isolate parallel test accounts.',
     tags: [
       { label: 'base.extend', color: 'var(--violet)', bg: 'var(--violet-bg)' },
       { label: 'Worker Scope', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -131,7 +131,7 @@ export const topics: Topic[] = [
     ],
   },
   { file: 'pw-modern-features.html', title: 'Modern Playwright: Clock, Aria & A11y', number: '14', category: 'Modern APIs',
-    desc: 'page.clock time mocking, toMatchAriaSnapshot, @axe-core/playwright WCAG checks, GraphQL & WebSocket mocking, and expect.poll/toPass.',
+    desc: 'Fast-forward timers with page.clock, snapshot Aria trees, run accessibility scans, and mock GraphQL or WebSockets.',
     tags: [
       { label: 'page.clock', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'Aria Snapshot', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -141,7 +141,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 7 — System Design & Interview Mastery ────────────────────
   { file: 'pw-framework-design.html', title: 'Framework Design & Architecture', number: '15', category: 'Lead SDET',
-    desc: 'Enterprise repo topology, eslint-plugin-playwright, test pyramid boundaries, flake quarantine SLAs, multi-env secrets, and Strangler migration.',
+    desc: 'Design a clean team repo with ESLint await checks, smart test layers, flake rules, and safe CI secrets.',
     tags: [
       { label: 'System Design', color: 'var(--amber)', bg: 'var(--amber-bg)' },
       { label: 'ESLint', color: 'var(--blue)', bg: 'var(--blue-bg)' },
@@ -150,7 +150,7 @@ export const topics: Topic[] = [
     ],
   },
   { file: 'pw-interview-bank.html', title: 'Ultimate Interview Q&A & Bug-Hunt Lab', number: '16', category: 'Interview Lab',
-    desc: 'Interactive Q&A drills, 8 Spot-the-Bug output prediction labs, live-coding blueprints, and a 60-second rapid-fire interview cheatsheet.',
+    desc: 'Practice rapid-fire interview questions, spot bugs in real snippets, and review coding blueprints.',
     tags: [
       { label: 'Spot the Bug', color: 'var(--red)', bg: 'var(--red-bg)' },
       { label: 'Live Coding', color: 'var(--green)', bg: 'var(--green-bg)' },
@@ -160,7 +160,7 @@ export const topics: Topic[] = [
   },
   // ── Phase 8 — 100% Blind-Spot Coverage & Behavioral Mastery ────────
   { file: 'pw-component-electron-ct.html', title: 'Component Testing, Electron & Bindings', number: '17', category: 'CT & Beyond',
-    desc: 'Playwright CT vs jsdom, Electron _electron.launch(), permissions/geo/clipboard/locale emulation, and TS vs Python/Java/C# translations.',
+    desc: 'Test isolated UI components, automate Electron apps, emulate location/clipboard, and map TS code to Python or C#.',
     tags: [
       { label: 'CT', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'Electron', color: 'var(--teal)', bg: 'var(--teal-bg)' },
@@ -169,7 +169,7 @@ export const topics: Topic[] = [
     ],
   },
   { file: 'pw-auth-security-advanced.html', title: 'Advanced Auth, SSO, OTP & Security', number: '18', category: 'Enterprise Auth',
-    desc: 'sessionStorage addInitScript injection, OAuth/OIDC token exchange, OTP via MailHog API, RBAC projects, Basic Auth, and staging CAPTCHA policy.',
+    desc: 'Handle SSO login, sessionStorage tokens, email OTP codes, user roles, and staging CAPTCHA policies cleanly.',
     tags: [
       { label: 'OAuth / SSO', color: 'var(--blue)', bg: 'var(--blue-bg)' },
       { label: 'sessionStorage', color: 'var(--amber)', bg: 'var(--amber-bg)' },
@@ -178,7 +178,7 @@ export const topics: Topic[] = [
     ],
   },
   { file: 'pw-ts-live-coding.html', title: 'TypeScript Async & Live-Coding Drills', number: '19', category: 'Live Coding',
-    desc: 'forEach(async) trap, Promise.all vs allSettled, numeric sort verification, infinite scroll loops, debounced autocomplete, and fast link checks.',
+    desc: 'Avoid async traps like forEach, verify numeric table sorting, scroll infinite lists, and check links in parallel.',
     tags: [
       { label: 'Async Traps', color: 'var(--red)', bg: 'var(--red-bg)' },
       { label: 'Promise.all', color: 'var(--blue)', bg: 'var(--blue-bg)' },
@@ -187,7 +187,7 @@ export const topics: Topic[] = [
     ],
   },
   { file: 'pw-behavioral-system-rounds.html', title: 'Interview Psychology, STAR & Whiteboard', number: '20', category: 'Mindset & STAR',
-    desc: '4-Beat Think-Aloud protocol, handling unknowns under pressure, 6 quantified SDET STAR scripts, and the 5-step system-design whiteboard rubric.',
+    desc: 'Think out loud clearly under pressure, tell strong STAR stories with real metrics, and pass whiteboard design rounds.',
     tags: [
       { label: 'Psychology', color: 'var(--violet)', bg: 'var(--violet-bg)' },
       { label: 'STAR Scripts', color: 'var(--green)', bg: 'var(--green-bg)' },

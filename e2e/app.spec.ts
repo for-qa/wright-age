@@ -126,7 +126,31 @@ test.describe('Playwright Learning Path', () => {
     await sandboxLink.click();
     await expect(page.getByRole('heading', { level: 2, name: /4\. Payment iframe/i })).toBeVisible();
 
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/#/');
+    const desktopBoxes = await page.locator('.home-action-buttons .home-roadmap-btn').evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: Math.round(r.top), height: Math.round(r.height), overflowX: el.scrollWidth > el.clientWidth + 1 };
+      }),
+    );
+    expect(desktopBoxes).toHaveLength(4);
+    expect(new Set(desktopBoxes.map((b) => b.top)).size).toBe(1);
+    expect(desktopBoxes.every((b) => !b.overflowX)).toBe(true);
+
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/');
+    const mobileBoxes = await page.locator('.home-action-buttons .home-roadmap-btn').evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height), overflowX: el.scrollWidth > el.clientWidth + 1 };
+      }),
+    );
+    expect(mobileBoxes).toHaveLength(4);
+    expect(new Set(mobileBoxes.map((b) => b.top)).size).toBe(2);
+    expect(new Set(mobileBoxes.map((b) => b.height)).size).toBe(1);
+    expect(mobileBoxes.every((b) => !b.overflowX)).toBe(true);
+
     for (const url of ['/#/', '/#/pages/pw-dom-edge-cases.html', '/#/sandbox', '/#/interview']) {
       await page.goto(url);
       await expect(page.locator('#main-content')).toBeVisible({ timeout: 20_000 });
@@ -149,5 +173,29 @@ test.describe('Playwright Learning Path', () => {
     await expect(page.getByText(/Strong Lead\/Senior Signal/i)).toBeVisible();
     await page.getByRole('button', { name: /Reveal Senior Model Answer/i }).click();
     await expect(page.getByText(/Model Lead SDET Spoken Structure/i)).toBeVisible();
+  });
+
+  test('tiered topic quiz keeps full count, paginates cleanly, and never leaks last-page questions onto Page 1 on reshuffle', async ({ page }) => {
+    await page.goto('/#/pages/pw-why-playwright.html');
+    await expect(page.getByRole('heading', { name: /Quick Quiz \(36 questions\)/i })).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#self-test .quiz-card')).toHaveCount(12);
+
+    const readVisibleQuestions = () =>
+      page.locator('#self-test .quiz-q-text').allInnerTexts();
+
+    const page1Before = await readVisibleQuestions();
+
+    await page.getByRole('tab', { name: /Page 3: Same-Pattern/i }).click();
+    await expect(page.locator('#self-test .quiz-card')).toHaveCount(12);
+    const page3Questions = await readVisibleQuestions();
+
+    await page.getByRole('tab', { name: /Page 1: Most Important/i }).click();
+    await page.getByRole('button', { name: /Reshuffle quiz/i }).click();
+    const page1AfterReshuffle = await readVisibleQuestions();
+
+    expect(new Set(page1AfterReshuffle)).toEqual(new Set(page1Before));
+    for (const qText of page3Questions) {
+      expect(page1AfterReshuffle).not.toContain(qText);
+    }
   });
 });

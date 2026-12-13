@@ -150,7 +150,7 @@ export const test = base.extend&lt;{}, WorkerFixtures&gt;({
       <div class="sec" id="fix-parallel-index">
         <div class="sec-label">⚙️ Parallel Safety</div>
         <h2>Parallel Isolation with <code>parallelIndex</code></h2>
-        <p>When 4 workers run simultaneously against one staging environment, sharing a single <code>standard_user</code> causes cart collisions (Worker 1 clears the cart while Worker 2 is checking out). Use <code>workerInfo.parallelIndex</code> (always <code>0 .. workers-1</code>) to assign each worker its own dedicated account or tenant!</p>
+        <p>When 4 workers run at the same time against one staging site, sharing a single <code>standard_user</code> causes cart crashes (Worker 1 empties the cart while Worker 2 is checking out). Use <code>workerInfo.parallelIndex</code> (always <code>0 .. workers-1</code>) to give each worker its own account!</p>
         <pre><code>// Worker 0 uses buyer+0@shop.test, Worker 1 uses buyer+1@shop.test, etc.
 const workerEmail = `buyer+${test.info().parallelIndex}@shop.test`;</code></pre>
       </div>
@@ -227,7 +227,7 @@ export const expect = mergeExpects(/* custom matchers if any */);</code></pre>
             <br>✅ <strong>Use <code>{ browser }</code></strong> inside worker fixtures and close the temporary context before <code>use()</code>.
           </li>
           <li style="margin-bottom: 1rem;">
-            ❌ <strong>Using <code>try/finally</code> in every spec for cleanup:</strong> Duplicates teardown boilerplate.
+            ❌ <strong>Using <code>try/finally</code> in every spec for cleanup:</strong> Repeats the same cleanup code over and over.
             <br>✅ <strong>Put cleanup after <code>await use(resource)</code></strong> in a fixture—Playwright runs it reliably even on failure.
           </li>
           <li>

@@ -30,10 +30,10 @@ interface TrackOption {
 }
 
 const TRACK_OPTIONS: readonly TrackOption[] = [
-  { id: 'all', label: 'Full Industry Mix', desc: 'All 20 topics — stratified Junior to Lead SDET coverage' },
-  { id: 'fundamentals', label: 'Junior–Mid Core', desc: 'Topics 1–10: Architecture, locators, auto-wait, POM, API, mocks, CI' },
-  { id: 'senior', label: 'Senior & Lead SDET', desc: 'Topics 10–20: Sharding, contexts, fixtures, modern APIs, live coding, STAR' },
-  { id: 'debugging', label: 'Debug & Bug Hunt', desc: 'Network/visual/trace debugging, iframes, Shadow DOM, security & bugs' },
+  { id: 'all', label: 'Full Industry Mix', desc: 'All 20 topics — balanced mix from Junior basics to Lead SDET' },
+  { id: 'fundamentals', label: 'Junior–Mid Core', desc: 'Topics 1–10: Setup, locators, auto-wait, POM, APIs, mocks, and CI' },
+  { id: 'senior', label: 'Senior & Lead SDET', desc: 'Topics 10–20: Sharding, contexts, custom fixtures, live coding, and STAR' },
+  { id: 'debugging', label: 'Debug & Bug Hunt', desc: 'Fixing flaky tests, network/visual debugging, iframes, Shadow DOM, and security' },
 ];
 
 const QUESTION_COUNTS = [10, 20, 30] as const;
@@ -61,20 +61,20 @@ function getReadinessVerdict(percent: number): { label: string; tone: string; ad
     return {
       label: 'Interview Ready',
       tone: 'var(--green)',
-      advice: 'Strong command across Playwright concepts. Review any remaining weak topic below and practice live coding aloud.',
+      advice: 'Great grasp of Playwright. Brush up on any weak topic below and practice talking through code out loud.',
     };
   }
   if (percent >= 65) {
     return {
       label: 'Almost Ready',
       tone: 'var(--amber)',
-      advice: 'Solid baseline, but interviewers will probe your weakest topics below. Click any weak area to review before your next round.',
+      advice: 'Solid foundation, though interviewers will dig into your weak spots below. Click any weak topic to review before your next round.',
     };
   }
   return {
     label: 'Needs Focused Review',
     tone: 'var(--red)',
-    advice: 'Use the topic breakdown below to revisit missed concepts, then re-run a new shuffled round.',
+    advice: 'Use the topic breakdown below to review what you missed, then try a fresh shuffled round.',
   };
 }
 
@@ -156,8 +156,8 @@ export function MockInterviewPage() {
             <span>Playwright Mock Interview</span>
           </h1>
           <p>
-            Simulate a real technical screening across randomized questions or practice 90-second
-            STAR &amp; Whiteboard rounds scored against Senior SDET interviewer signals.
+            Practice with a mix of real screening questions, or try 90-second spoken STAR and
+            whiteboard rounds checked against what senior interviewers look for.
           </p>
 
           <div className="drill-tab-row" role="tablist" aria-label="Interview round type">

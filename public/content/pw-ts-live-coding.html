@@ -167,7 +167,7 @@ await expect(page).toHaveURL(/wireless-headphones/);</code></pre>
         <h2>Common Mistakes</h2>
         <ul style="list-style-type: none; padding: 0;">
           <li style="margin-bottom: 1rem;">
-            ❌ <strong>Sorting prices as strings (<code>['$9.99', '$10.00'].sort()</code>):</strong> Lexicographical sort puts <code>"$10.00"</code> before <code>"$9.99"</code>!
+            ❌ <strong>Sorting prices as text (<code>['$9.99', '$10.00'].sort()</code>):</strong> Alphabetical sort puts <code>"$10.00"</code> before <code>"$9.99"</code>!
             <br>✅ <strong>Parse to numbers</strong> and pass <code>(a, b) =&gt; a - b</code> comparator.
           </li>
           <li style="margin-bottom: 1rem;">
@@ -199,7 +199,7 @@ await expect(page).toHaveURL(/wireless-headphones/);</code></pre>
           <thead>
             <tr>
               <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Task</th>
-              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Idiomatic TS Pattern</th>
+              <th style="text-align:left; padding:0.5rem; border-bottom: 2px solid var(--border);">Clean TS Pattern</th>
             </tr>
           </thead>
           <tbody>

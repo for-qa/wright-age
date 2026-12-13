@@ -183,7 +183,7 @@ await page.getByRole('button', { name: 'Add to Cart' }).first().click();</code><
       <div class="sec" id="bc-combinators">
         <div class="sec-label">🔗 Precision</div>
         <h2><code>.or()</code> &amp; <code>.and()</code> Locator Combinators</h2>
-        <p>Real apps sometimes render one of two valid UI states (e.g., either a dashboard or a cookie modal) or require matching two criteria simultaneously:</p>
+        <p>Real apps sometimes show one of two valid UI states (for example, either a dashboard or a cookie popup) or need to match two rules at the same time:</p>
         <pre><code>// .or() — wait for whichever state appears first (great for conditional banners/A-B tests)
 const checkoutCta = page.getByRole('button', { name: 'Pay Now' })
   .or(page.getByRole('button', { name: 'Place Order' }));

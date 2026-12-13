@@ -60,8 +60,8 @@ function SandboxLogsPanel({ result }: Readonly<{ result: SandboxRunResult | null
   if (!result) {
     return (
       <div className="sandbox-logs-empty">
-        Click <strong>Run Test</strong> to execute real Playwright locators, auto-waits, and
-        assertions against the live Practice Store.
+        Click <strong>Run Test</strong> to run real Playwright locators, auto-waits, and assertions
+        directly against the live Practice Store.
       </div>
     );
   }
@@ -191,10 +191,10 @@ export function SandboxPage() {
             <span>Live Playwright Sandbox</span>
           </h1>
           <p>
-            Runs 100% in-browser (identical in web &amp; standalone PWA, even offline). Execute real
-            Playwright locators, strict-mode checks, auto-waiting assertions, <code>page.route()</code>,{' '}
-            <code>frameLocator()</code>, Shadow DOM piercing, and <code>page.clock</code> against a
-            live Practice Store.
+            Runs right inside your browser (works identically on the web and in the installed app,
+            even offline). Practice real Playwright code—locators, strict mode, auto-waiting,{' '}
+            <code>page.route()</code>, <code>frameLocator()</code>, Shadow DOM, and{' '}
+            <code>page.clock</code>—against a live mini store.
           </p>
 
           <ScenarioSidebar

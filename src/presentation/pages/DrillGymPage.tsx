@@ -187,7 +187,7 @@ function RecallDrillTab({
           </h3>
           <p style={{ color: 'var(--ink2)' }}>
             {queueMode === 'missed-only'
-              ? 'You currently have zero missed questions waiting for review. Switch to Weak First or Unmastered to keep drilling!'
+              ? 'You have no missed questions waiting right now. Switch to Weak First or Unmastered to keep practicing.'
               : 'Every question in this queue is already locked into Muscle Memory!'}
           </p>
           <button
@@ -206,11 +206,11 @@ function RecallDrillTab({
         <div className="quiz-card" style={{ textAlign: 'center', padding: '2rem' }}>
           <h2 className="ui-inline-stat" style={{ justifyContent: 'center' }}>
             <IconTrophy size={20} style={{ color: 'var(--amber)' }} />
-            <span>Drill Session Conquered!</span>
+            <span>Drill Session Complete!</span>
           </h2>
           <p style={{ color: 'var(--ink2)', marginBottom: '1rem' }}>
-            You answered <strong>{sessionCorrect}</strong> card(s) correctly and conquered{' '}
-            <strong>{requeuedCount}</strong> re-queued miss(es). Total Muscle Memory:{' '}
+            You got <strong>{sessionCorrect}</strong> right and cleared{' '}
+            <strong>{requeuedCount}</strong> retry card(s). Overall Muscle Memory:{' '}
             <strong>{stats.masteryPercent}%</strong>.
           </p>
           <button
@@ -260,8 +260,8 @@ function RecallDrillTab({
               <p className="ui-inline-stat" style={{ justifyContent: 'flex-start', alignItems: 'flex-start' }}>
                 <IconBrain size={16} style={{ color: 'var(--blue)', marginTop: 2 }} />
                 <span>
-                  <strong>Think &amp; Speak Aloud First:</strong> Form your answer before looking
-                  at options—active recall builds 3× stronger interview memory.
+                  <strong>Think or Say Your Answer First:</strong> Try to answer before peeking at
+                  the choices—recalling from memory makes it stick 3× better in interviews.
                 </span>
               </p>
               <button
@@ -647,9 +647,9 @@ export function DrillGymPage() {
             <span>Muscle-Memory Drill Gym</span>
           </h1>
           <p>
-            Lock every Playwright concept and syntax pattern into automatic recall. Get a question
-            right <strong>3 times in a row</strong> to lock it into Muscle Memory. Miss one, and it
-            re-queues inside your session until you conquer it.
+            Practice until Playwright patterns feel automatic. Answer a question right{' '}
+            <strong>3 times in a row</strong> to lock it into Muscle Memory. If you miss one, it
+            comes back later in this session until you get it right.
           </p>
 
           <DrillStatsGrid stats={stats} completedDrillsCount={completedCodeDrills.length} />

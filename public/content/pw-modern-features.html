@@ -52,7 +52,7 @@
       <div class="sec" id="mod-intro">
         <div class="sec-label">🎯 Why It Matters</div>
         <h2>Beyond Clicks &amp; Screenshots</h2>
-        <p>Modern frontends rely on debounced search inputs, JWT auto-logout timers, real-time WebSocket feeds, GraphQL endpoints, and strict WCAG accessibility compliance. Playwright ships first-class APIs for all of them—eliminating hacks like 30-second sleeps or brittle pixel snapshots.</p>
+        <p>Modern sites use debounced search bars, auto-logout timers, live WebSocket feeds, GraphQL endpoints, and accessibility checks. Playwright has built-in tools for all of them—no more 30-second sleeps or flaky pixel guesses.</p>
       </div>
 
       <div class="sec" id="mod-clock">
@@ -101,7 +101,7 @@ await expect(page.getByTestId('search-results')).toBeVisible();</code></pre>
 });</code></pre>
         <div class="note note-tip">
           <span class="note-i">✓</span>
-          <p><strong>Double Win:</strong> Aria snapshots simultaneously verify <strong>UI structure</strong> AND <strong>screen-reader accessibility</strong>, and support regex matchers for dynamic prices or order IDs.</p>
+          <p><strong>Double Win:</strong> Aria snapshots check <strong>page layout structure</strong> AND <strong>screen-reader labels</strong> at the same time, and support regex for changing prices or order IDs.</p>
         </div>
       </div>
 
@@ -177,7 +177,7 @@ await expect(async () => {
             <br>✅ <strong>Install the clock before navigating</strong> to the page.
           </li>
           <li style="margin-bottom: 1rem;">
-            ❌ <strong>Mocking <code>**/graphql</code> unconditionally:</strong> Breaks unrelated queries like <code>GetCurrentUser</code>.
+            ❌ <strong>Mocking every <code>**/graphql</code> call blindly:</strong> Breaks unrelated queries like <code>GetCurrentUser</code>.
             <br>✅ <strong>Branch on <code>postDataJSON().operationName</code></strong> and call <code>route.continue()</code> for all other queries.
           </li>
           <li>
@@ -191,7 +191,7 @@ await expect(async () => {
         <div class="sec-label">📝 Summary</div>
         <h2>Key Takeaways</h2>
         <ul>
-          <li><code>page.clock</code> makes countdowns, debounces, and session expiry deterministic in milliseconds.</li>
+          <li><code>page.clock</code> lets you fast-forward countdowns, debounces, and session timeouts in milliseconds instead of waiting in real time.</li>
           <li><code>toMatchAriaSnapshot()</code> catches structural &amp; semantic regressions without OS pixel diffs.</li>
           <li><code>@axe-core/playwright</code> automates WCAG checks directly inside E2E suites.</li>
           <li>Filter GraphQL mocks by <code>operationName</code>; mock live sockets with <code>page.routeWebSocket()</code>.</li>

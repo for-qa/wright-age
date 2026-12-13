@@ -1,6 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Question } from '../../../core/entities/Question';
-import { seededShuffle } from '../../../core/utils/seededShuffle';
+import {
+  buildTieredTopicQuiz,
+  type QuizPageGroup,
+} from '../../../core/use-cases/BuildTieredTopicQuizUseCase';
 import { getQuizQuestionsUseCase, submitQuizAnswerUseCase } from '../../../data/di/container';
 import { useMasteryStore } from '../../store/masteryStore';
 import {
@@ -95,9 +98,12 @@ function scoreFromAnswers(questions: readonly Question[], answers: AnswerMap): {
   return { correct, wrong };
 }
 
-function orderQuestions(bank: readonly Question[], seed: string | null): Question[] {
-  if (!seed) return [...bank];
-  return seededShuffle(bank, `${seed}-questions`);
+function countAnsweredOnPage(page: QuizPageGroup, answers: AnswerMap): number {
+  let count = 0;
+  for (const q of page.questions) {
+    if (answers[questionKey(q)] !== undefined) count += 1;
+  }
+  return count;
 }
 
 function getOrCreateInitialSeed(topicFile: string): string {
@@ -108,17 +114,62 @@ function getOrCreateInitialSeed(topicFile: string): string {
   return created;
 }
 
+function QuizPageTabs({
+  pages,
+  activePageIndex,
+  answers,
+  onSelectPage,
+}: Readonly<{
+  pages: readonly QuizPageGroup[];
+  activePageIndex: number;
+  answers: AnswerMap;
+  onSelectPage: (idx: number) => void;
+}>) {
+  return (
+    <div className="quiz-page-tabs" role="tablist" aria-label="Quiz pages">
+      {pages.map((page, idx) => {
+        const answered = countAnsweredOnPage(page, answers);
+        const isSelected = idx === activePageIndex;
+        const isDone = answered === page.questions.length;
+        return (
+          <button
+            key={page.id}
+            type="button"
+            role="tab"
+            aria-selected={isSelected}
+            className={`quiz-page-tab${isSelected ? ' is-active' : ''}${isDone ? ' is-done' : ''}`}
+            onClick={() => onSelectPage(idx)}
+          >
+            <span>{page.label}</span>
+            <span className="quiz-page-tab-count">
+              {answered}/{page.questions.length}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
   const bank = useMemo(
     () => getQuizQuestionsUseCase.execute(topicFile) ?? [],
     [topicFile],
   );
   const [shuffleSeed, setShuffleSeed] = useState<string>(() => getOrCreateInitialSeed(topicFile));
-  const [activeQuestions, setActiveQuestions] = useState<Question[]>(() =>
-    orderQuestions(getQuizQuestionsUseCase.execute(topicFile) ?? [], shuffleSeed),
-  );
+  const [activePageIndex, setActivePageIndex] = useState<number>(0);
   const [answers, setAnswers] = useState<AnswerMap>(() => readStoredAnswers(topicFile));
   const [answersEpoch, setAnswersEpoch] = useState(0);
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  const tieredQuiz = useMemo(
+    () => buildTieredTopicQuiz(bank, shuffleSeed),
+    [bank, shuffleSeed],
+  );
+  const activeQuestions = tieredQuiz.allOrderedQuestions;
+  const pages = tieredQuiz.pages;
+  const safePageIndex = Math.min(activePageIndex, Math.max(0, pages.length - 1));
+  const currentPage = pages[safePageIndex];
 
   const { recordAnswer } = useMasteryStore();
 
@@ -146,8 +197,7 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
     const seed = newQuizSeed();
     writeStoredSeed(topicFile, seed);
     setShuffleSeed(seed);
-    setActiveQuestions(orderQuestions(bank, seed));
-  }, [bank, topicFile]);
+  }, [topicFile]);
 
   const handleClearAnswers = useCallback(() => {
     writeStoredAnswers(topicFile, {});
@@ -155,7 +205,14 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
     setAnswersEpoch((n) => n + 1);
   }, [topicFile]);
 
-  if (activeQuestions.length === 0) return null;
+  const handleSelectPage = useCallback((idx: number, shouldScroll = false) => {
+    setActivePageIndex(idx);
+    if (shouldScroll) {
+      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  if (!currentPage || activeQuestions.length === 0) return null;
 
   const totalAnswered = correctCount + wrongCount;
   const totalQuestions = activeQuestions.length;
@@ -163,9 +220,10 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
   const scorePercent = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
   const isShuffled = shuffleSeed !== null;
   const hasAnswers = Object.keys(answers).length > 0;
+  const hasMultiplePages = pages.length > 1;
 
   return (
-    <div className="sec quiz-sec" id="self-test">
+    <div ref={sectionRef} className="sec quiz-sec" id="self-test">
       <div className="quiz-sec-label-row">
         <div className="sec-label">Self Test</div>
         <div className="quiz-sec-actions">
@@ -209,22 +267,60 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
         <span>Quick Quiz ({totalQuestions} questions)</span>
       </h2>
       <p>
-        Test yourself on this page — click an option to see if you&apos;re right.
-        {' '}Question and option order are randomized automatically per browser (click Reshuffle for a new order).
-        {' '}Answers stay saved until you clear them.
+        Test yourself right here — click any option to check your answer.
+        {' '}Most important questions stay on Page 1, and same-pattern questions stay on the last page.
+        {' '}Clicking Reshuffle only mixes questions inside their own page, and your answers stay saved.
       </p>
-      <div className="quiz-grid">
-        {activeQuestions.map((q, idx) => (
-          <QuizCard
-            key={`${shuffleSeed}-${answersEpoch}-${idx}-${q.question}`}
-            question={q}
-            index={idx}
-            shuffleSeed={`${shuffleSeed}-${idx}-${q.question}`}
-            savedSelectedIdx={answers[questionKey(q)] ?? null}
-            onAnswer={(selectedOriginalIdx) => handleAnswer(q, selectedOriginalIdx)}
+      {hasMultiplePages && (
+        <div className="quiz-pagination-header">
+          <QuizPageTabs
+            pages={pages}
+            activePageIndex={safePageIndex}
+            answers={answers}
+            onSelectPage={(idx) => handleSelectPage(idx, false)}
           />
-        ))}
+          <div className="quiz-page-hint">{currentPage.description}</div>
+        </div>
+      )}
+      <div className="quiz-grid">
+        {currentPage.questions.map((q, localIdx) => {
+          const globalIdx = currentPage.startIndex + localIdx;
+          return (
+            <QuizCard
+              key={`${shuffleSeed}-${answersEpoch}-${globalIdx}-${q.question}`}
+              question={q}
+              index={globalIdx}
+              shuffleSeed={`${shuffleSeed}-${globalIdx}-${q.question}`}
+              savedSelectedIdx={answers[questionKey(q)] ?? null}
+              onAnswer={(selectedOriginalIdx) => handleAnswer(q, selectedOriginalIdx)}
+            />
+          );
+        })}
       </div>
+
+      {hasMultiplePages && (
+        <div className="quiz-pagination-footer">
+          <button
+            type="button"
+            className="quiz-clear-answers-btn"
+            disabled={safePageIndex === 0}
+            onClick={() => handleSelectPage(safePageIndex - 1, true)}
+          >
+            ← Previous Page
+          </button>
+          <span className="quiz-page-indicator">
+            Page {currentPage.pageNumber} of {pages.length}
+          </span>
+          <button
+            type="button"
+            className="quiz-shuffle-btn"
+            disabled={safePageIndex >= pages.length - 1}
+            onClick={() => handleSelectPage(safePageIndex + 1, true)}
+          >
+            Next Page →
+          </button>
+        </div>
+      )}
 
       <div className={`quiz-score-summary${allAnswered ? ' quiz-score-complete' : ''}`}>
         <div className="quiz-score-header">
