@@ -268,28 +268,52 @@ export function HomePage() {
 
           <div className="home-action-buttons">
             <Link to="/sandbox" className="home-roadmap-btn home-sandbox-btn" style={{ textDecoration: 'none' }}>
-              <IconFlask size={16} />
-              <span className="desktop-text">Live Playwright Sandbox</span>
-              <span className="mobile-text">Sandbox</span>
+              <span className="home-mode-icon is-green" aria-hidden="true">
+                <IconFlask size={16} />
+              </span>
+              <span className="home-mode-text">
+                <span className="home-mode-title desktop-text">Live Playwright Sandbox</span>
+                <span className="home-mode-title mobile-text">Sandbox</span>
+                <span className="home-mode-sub">Write &amp; run specs</span>
+              </span>
+              <IconArrowRight size={13} className="home-mode-arrow" />
             </Link>
             <Link to="/drill" className="home-roadmap-btn home-drill-btn" style={{ textDecoration: 'none' }}>
-              <IconZap size={16} />
-              <span className="desktop-text">Muscle-Memory Drill Gym</span>
-              <span className="mobile-text">Drill Gym</span>
+              <span className="home-mode-icon is-blue" aria-hidden="true">
+                <IconZap size={16} />
+              </span>
+              <span className="home-mode-text">
+                <span className="home-mode-title desktop-text">Muscle-Memory Drill Gym</span>
+                <span className="home-mode-title mobile-text">Drill Gym</span>
+                <span className="home-mode-sub">3× streak recall</span>
+              </span>
+              <IconArrowRight size={13} className="home-mode-arrow" />
             </Link>
-            <Link to="/interview" className="home-roadmap-btn" style={{ textDecoration: 'none' }}>
-              <IconTarget size={16} />
-              <span className="desktop-text">Mock Interview Simulator</span>
-              <span className="mobile-text">Mock Interview</span>
+            <Link to="/interview" className="home-roadmap-btn home-mock-btn" style={{ textDecoration: 'none' }}>
+              <span className="home-mode-icon is-violet" aria-hidden="true">
+                <IconTarget size={16} />
+              </span>
+              <span className="home-mode-text">
+                <span className="home-mode-title desktop-text">Mock Interview Simulator</span>
+                <span className="home-mode-title mobile-text">Mock Prep</span>
+                <span className="home-mode-sub">Timed oral &amp; code</span>
+              </span>
+              <IconArrowRight size={13} className="home-mode-arrow" />
             </Link>
             <Link
               to="/pages/pw-interview-bank.html"
               className="home-roadmap-btn home-interview-lab-btn"
               style={{ textDecoration: 'none' }}
             >
-              <IconBug size={16} />
-              <span className="desktop-text">Interview Q&amp;A &amp; Bug Lab</span>
-              <span className="mobile-text">Bug Lab</span>
+              <span className="home-mode-icon is-amber" aria-hidden="true">
+                <IconBug size={16} />
+              </span>
+              <span className="home-mode-text">
+                <span className="home-mode-title desktop-text">Interview Q&amp;A &amp; Bug Lab</span>
+                <span className="home-mode-title mobile-text">Bug Lab</span>
+                <span className="home-mode-sub">100+ QA scenarios</span>
+              </span>
+              <IconArrowRight size={13} className="home-mode-arrow" />
             </Link>
           </div>
 
