@@ -212,6 +212,7 @@ test.describe('Playwright Learning Path', () => {
     await expect(page.locator('#topbar .tb-prog-text')).toContainText(/Quiz \d+%/i);
 
     await page.goto('/#/');
+    await page.setViewportSize({ width: 390, height: 844 });
     const accuracyBox = page.getByTestId('home-quiz-accuracy-box');
     await expect(accuracyBox).toContainText(/Quiz Accuracy:\s*\d+%\s*\(\d+\/1/i);
 
@@ -219,6 +220,10 @@ test.describe('Playwright Learning Path', () => {
     await expect(topicCard).toBeVisible();
     await expect(topicCard).toContainText('In Progress');
     await expect(topicCard).toContainText(/Quiz:\s*\d+% correct \(\d+\/1\)/i);
+
+    const badgeBottom = await topicCard.locator('.tc-touched-badge').evaluate((el) => el.getBoundingClientRect().bottom);
+    const titleTop = await topicCard.locator('.tc-title').evaluate((el) => el.getBoundingClientRect().top);
+    expect(badgeBottom).toBeLessThanOrEqual(titleTop);
 
     await page.getByRole('button', { name: /Started \(1\)/i }).click();
     await expect(page.locator('.topic-card')).toHaveCount(1);

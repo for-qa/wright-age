@@ -391,21 +391,20 @@ export function HomePage() {
                         key={topic.file}
                         to={`/pages/${topic.file}`}
                         className={cardClass}
-                        style={{ position: 'relative' }}
                       >
-                        {isComplete && (
-                          <div className="tc-completed-badge" aria-label="Completed">
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                          </div>
-                        )}
-                        {!isComplete && isTouched && (
-                          <span className="tc-touched-badge" aria-label="In progress">
-                            In Progress
-                          </span>
-                        )}
                         <div className="tc-num">
                           <span className="tc-num-badge">{topic.number}</span>
-                          {topic.category}
+                          <span className="tc-category">{topic.category}</span>
+                          {isComplete && (
+                            <span className="tc-completed-badge" aria-label="Completed">
+                              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            </span>
+                          )}
+                          {!isComplete && isTouched && (
+                            <span className="tc-touched-badge" aria-label="In progress">
+                              In Progress
+                            </span>
+                          )}
                         </div>
                         <div className="tc-title">{topic.title}</div>
                         {topic.desc && <div className="tc-desc">{topic.desc}</div>}
