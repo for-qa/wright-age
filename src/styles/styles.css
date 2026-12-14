@@ -669,19 +669,13 @@ hr{border:none;border-top:1px solid var(--border);margin:1.75rem 0}
   font-weight: 600;
   line-height: 1.25;
   color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .home-mode-sub {
-  margin-top: 1px;
+  margin-top: 2px;
   font-size: 11px;
   font-weight: 500;
   line-height: 1.25;
   color: var(--ink3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .home-mode-arrow {
   color: var(--ink3);
@@ -1853,16 +1847,14 @@ hr{border:none;border-top:1px solid var(--border);margin:1.75rem 0}
   color: var(--ink3);
   display: flex;
   align-items: center;
-  gap: .5rem;
+  flex-wrap: wrap;
+  gap: .35rem .5rem;
   min-width: 0;
   position: relative;
   z-index: 1;
 }
 .tc-category {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .tc-num-badge {
   width: 24px;
