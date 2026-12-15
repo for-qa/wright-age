@@ -347,7 +347,7 @@ pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit;l
 [data-theme="dark"] .code-token-meaning{color:#eceef2}
 [data-theme="dark"] .code-token-rule{background:#12151a;border-color:#282d36;color:#d1d5db}
 [data-theme="dark"] .code-token-rule strong{color:#93c5fd}
-[data-theme="dark"] .code-token-mistake{background:#241c13;border-color:#593b1a;color:#fde68a}
+[data-theme="dark"] .code-token-mistake{background:#12151a;border-color:#282d36;border-left:3px solid #f59e0b;color:#d1d5db}
 [data-theme="dark"] .code-token-mistake strong{color:#fbbf24}
 .code-token-nav{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.7rem;padding-top:.6rem;border-top:1px solid #e2e8f0}
 .code-token-step-btn{appearance:none;background:#f8fafc;border:1px solid #cbd5e1;color:#18181b;border-radius:6px;padding:.28rem .65rem;font-family:var(--sans);font-size:12px;font-weight:500;cursor:pointer}
