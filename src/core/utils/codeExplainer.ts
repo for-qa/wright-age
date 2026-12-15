@@ -22,10 +22,10 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   // ── Keywords & Control Flow ──
   async: {
     token: 'async',
-    category: 'Keyword · Async Flow',
-    meaning: 'Marks a function as asynchronous so it is allowed to pause and wait for browser steps.',
+    category: 'Keyword · Waiting Flow',
+    meaning: 'Marks a function so it is allowed to pause and wait for browser steps to finish.',
     writingRule: 'Put async right before ({ page }) => or function name whenever await is used inside.',
-    mistake: 'Using await without async throws a SyntaxError.',
+    mistake: 'Using await without async causes a syntax error.',
   },
   await: {
     token: 'await',
@@ -62,14 +62,14 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   export: {
     token: 'export',
     category: 'Keyword · Module',
-    meaning: 'Shares a class, helper, or fixture so other test files can import it.',
-    writingRule: 'Put export before class/function/const definitions meant for reuse.',
+    meaning: 'Shares a class, helper, or tool from this file so other files can import and use it.',
+    writingRule: 'Put export before class/function/const definitions you want to reuse.',
   },
   from: {
     token: 'from',
     category: 'Keyword · Module',
-    meaning: 'Specifies the package name or file path where imported tools live.',
-    writingRule: "Packages use '@playwright/test'; local files start with './' or '../'.",
+    meaning: 'Tells JavaScript which package name or file path the imported tools come from.',
+    writingRule: "Packages use '@playwright/test'; your own local files start with './' or '../'.",
   },
   default: {
     token: 'default',
@@ -91,57 +91,57 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   constructor: {
     token: 'constructor',
-    category: 'OOP · Setup',
-    meaning: 'Runs automatically once when new YourPage(page) builds a Page Object instance.',
-    writingRule: 'Initialize reusable Locator properties inside constructor(private readonly page: Page).',
+    category: 'Class Setup',
+    meaning: 'Runs once by itself when new YourPage(page) creates a fresh Page Object.',
+    writingRule: 'Set up reusable Locator properties inside constructor(private readonly page: Page).',
   },
   this: {
     token: 'this',
-    category: 'OOP · Self Reference',
-    meaning: 'Refers to the current Page Object instance (its own saved page tab or locators).',
+    category: 'Class Self-Link',
+    meaning: 'Points to the current Page Object copy you are inside (its own saved tab and buttons).',
     writingRule: 'Use this.page or this.saveBtn inside class methods.',
   },
   new: {
     token: 'new',
-    category: 'Keyword · Instance',
-    meaning: 'Creates a fresh working copy (instance) from a class blueprint like LoginPage.',
-    writingRule: 'Pass constructor arguments in parentheses: const login = new LoginPage(page);',
+    category: 'Create From Blueprint',
+    meaning: 'Builds a fresh working copy from a class blueprint like LoginPage.',
+    writingRule: 'Pass setup inputs in parentheses: const login = new LoginPage(page);',
   },
   extends: {
     token: 'extends',
-    category: 'OOP · Inheritance',
-    meaning: 'Lets one class inherit properties and helper methods from a BasePage parent class.',
-    writingRule: 'Call super(page) first inside the child class constructor when using extends.',
+    category: 'Class Reuse',
+    meaning: 'Lets one class copy properties and helper actions from a shared BasePage class.',
+    writingRule: 'Call super(page) first inside the child constructor when using extends.',
   },
   return: {
     token: 'return',
     category: 'Keyword · Output',
-    meaning: 'Sends a computed value back from a helper function or callback.',
-    writingRule: 'Execution stops at return — lines below it in the same block will not run.',
+    meaning: 'Sends a result back from a helper function.',
+    writingRule: 'Code stops at return — any lines below it in the same block will not run.',
   },
   if: {
     token: 'if',
-    category: 'Control Flow',
-    meaning: 'Runs the steps inside { ... } only when the condition inside ( ... ) evaluates to true.',
-    writingRule: 'Keep tests deterministic — prefer controlled test data over random if branches.',
+    category: 'Condition Check',
+    meaning: 'Runs the steps inside { ... } only when the check inside ( ... ) is true.',
+    writingRule: 'Keep tests predictable (same input, same result) instead of random if branches.',
   },
   else: {
     token: 'else',
-    category: 'Control Flow',
-    meaning: 'Runs fallback steps when the preceding if (...) condition is false.',
-    writingRule: 'Keep conditional UI cleanup rare and isolated in dedicated helpers.',
+    category: 'Fallback Branch',
+    meaning: 'Runs backup steps when the matching if (...) check was false.',
+    writingRule: 'Keep conditional UI cleanup rare and tucked away in small helper functions.',
   },
   for: {
     token: 'for',
-    category: 'Control Flow · Loop',
-    meaning: 'Repeats the steps inside { ... } across a list or counter range.',
-    writingRule: 'Prefer for (const item of items) when running sequential await steps per item.',
+    category: 'Loop',
+    meaning: 'Repeats the steps inside { ... } once for each item in a list or count.',
+    writingRule: 'Prefer for (const item of items) when running awaited steps one after another.',
   },
   of: {
     token: 'of',
-    category: 'Loop Operator',
-    meaning: 'Iterates directly over each element value in an array (e.g. for (const row of rows)).',
-    writingRule: 'Use for...of for arrays/lists; do not confuse with for...in (object keys).',
+    category: 'Loop Helper',
+    meaning: 'Picks each item one by one out of a list (for example: for (const row of rows)).',
+    writingRule: 'Use for...of for lists; do not confuse it with for...in (object key names).',
   },
   try: {
     token: 'try',
@@ -158,24 +158,24 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   throw: {
     token: 'throw',
     category: 'Error Handling',
-    meaning: 'Stops execution immediately and raises a custom Error so CI reports a clear failure.',
-    writingRule: "Throw descriptive errors: throw new Error('Missing AUTH_TOKEN');",
+    meaning: 'Stops the code right away and raises a custom error message so CI shows what broke.',
+    writingRule: "Give clear details: throw new Error('Missing AUTH_TOKEN');",
   },
 
   // ── Operators & Booleans ──
   '=>': {
     token: '=>',
-    category: 'Syntax · Arrow Function',
-    meaning: 'Defines an inline callback ("take left inputs => execute right steps").',
-    writingRule: 'Parameters go in ( ) on the left; steps go in { } (or direct expression) on the right.',
+    category: 'Arrow Function',
+    meaning: 'Short way to write an inline function ("take inputs on the left => run steps on the right").',
+    writingRule: 'Inputs go inside ( ) on the left; steps go inside { } (or a short value) on the right.',
     mistake: 'Confusing => (arrow function) with >= (greater than or equal to).',
   },
   '===': {
     token: '===',
-    category: 'Operator · Strict Equality',
-    meaning: 'Asks whether left and right have the exact same value AND type (true/false).',
-    writingRule: 'Always use === instead of == so JavaScript never surprises you with type coercion.',
-    mistake: 'Writing single = inside if (...) assigns a value instead of comparing.',
+    category: 'Strict Equality (Exact Match)',
+    meaning: 'Asks whether left and right have the exact same value AND the same type (returns true or false).',
+    writingRule: 'Always use === instead of == so JavaScript never surprises you with hidden type conversions.',
+    mistake: 'Writing a single = inside if (...) assigns a new value instead of comparing.',
   },
   '!==': {
     token: '!==',
@@ -185,9 +185,9 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   '...': {
     token: '...',
-    category: 'Operator · Spread / Rest',
-    meaning: 'Unpacks all properties from an object or array into a new one (used in devices presets).',
-    writingRule: "Copy preset settings cleanly: use: { ...devices['Desktop Chrome'] }",
+    category: 'Spread Operator (Copy Properties)',
+    meaning: 'Copies all items or settings from an existing object or list into a new one.',
+    writingRule: "Copy ready-made device settings cleanly: use: { ...devices['Desktop Chrome'] }",
   },
   '&&': {
     token: '&&',
@@ -203,15 +203,15 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   true: {
     token: 'true',
-    category: 'Boolean Constant',
-    meaning: 'Logical Yes / Enabled switch value.',
-    writingRule: 'Write lowercase true without quotes; "true" in quotes is plain text.',
+    category: 'Yes / No Value (Boolean)',
+    meaning: 'Means "Yes / On / Enabled".',
+    writingRule: 'Write lowercase true with no quotes; "true" in quotes is treated as plain text.',
   },
   false: {
     token: 'false',
-    category: 'Boolean Constant',
-    meaning: 'Logical No / Disabled switch value.',
-    writingRule: 'Write lowercase false without quotes.',
+    category: 'Yes / No Value (Boolean)',
+    meaning: 'Means "No / Off / Disabled".',
+    writingRule: 'Write lowercase false with no quotes.',
   },
   null: {
     token: 'null',
@@ -260,20 +260,20 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   boolean: {
     token: 'boolean',
     category: 'TypeScript Type',
-    meaning: 'Represents a strict true or false flag.',
-    writingRule: 'Boolean settings in options use true / false with no quotes.',
+    meaning: 'Allows only true or false (a simple yes/no switch).',
+    writingRule: 'True/false settings in options never use quotes.',
   },
   void: {
     token: 'void',
     category: 'TypeScript Return Type',
-    meaning: 'Means an action function performs steps without returning a value.',
-    writingRule: 'Async Page Object actions return Promise<void>.',
+    meaning: 'Means this function runs steps and does not send any value back.',
+    writingRule: 'Async Page Object actions usually return Promise<void>.',
   },
   Promise: {
     token: 'Promise',
-    category: 'Async Container Type',
-    meaning: 'Represents a future result from an async step that finishes once awaited.',
-    writingRule: 'Put await before a Promise to unwrap its real value (e.g. Response or string).',
+    category: 'Pending Future Result',
+    meaning: 'Means a step has started and will hand back its result later once you put await in front of it.',
+    writingRule: 'Put await before a Promise to get the finished result (like an API response or text).',
   },
   Page: {
     token: 'Page',
@@ -290,8 +290,8 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   BrowserContext: {
     token: 'BrowserContext',
     category: 'TypeScript · Playwright',
-    meaning: 'TypeScript type for an isolated browser session with independent cookies/storage.',
-    writingRule: 'Use context fixtures when verifying multi-user or multi-tab flows.',
+    meaning: 'TypeScript type for a separate browser profile with its own cookies and saved login.',
+    writingRule: 'Use separate contexts when testing two logged-in users or multiple tabs.',
   },
 
   // ── Playwright Runner & Fixtures ──
@@ -310,14 +310,14 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   beforeEach: {
     token: 'beforeEach',
     category: 'Playwright Hook',
-    meaning: 'Runs setup steps (navigation, seeding, login) automatically before each test.',
-    writingRule: 'Accepts async ({ page }) => { ... } to keep tests DRY.',
+    meaning: 'Runs common setup steps (opening a URL, adding test data, signing in) on its own before each test.',
+    writingRule: 'Write async ({ page }) => { ... } so you do not repeat the same setup in every test.',
   },
   afterEach: {
     token: 'afterEach',
     category: 'Playwright Hook',
-    meaning: 'Runs cleanup automatically after every test finishes (even on failure).',
-    writingRule: 'Use afterEach to tear down temporary data created during a test.',
+    meaning: 'Runs cleanup by itself after every test finishes (even if the test fails).',
+    writingRule: 'Use afterEach to delete temporary data created during a test.',
   },
   beforeAll: {
     token: 'beforeAll',
@@ -339,46 +339,46 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   extend: {
     token: 'extend',
-    category: 'Playwright Fixtures',
-    meaning: 'Creates custom reusable test fixtures (like loggedInPage or apiClient) on top of base test.',
-    writingRule: 'Call await use(value) inside each fixture definition to hand the fixture to tests.',
+    category: 'Custom Test Helpers',
+    meaning: 'Lets you build your own ready-made test helpers (like loggedInPage or apiClient) on top of base test.',
+    writingRule: 'Call await use(value) inside each helper to hand it over to your tests.',
   },
   use: {
     token: 'use',
-    category: 'Playwright Config / Fixture',
-    meaning: 'Sets default options (baseURL, storageState) OR yields a custom fixture value to a test.',
-    writingRule: 'In fixtures, code before await use(val) is setup; code after is automatic teardown.',
+    category: 'Playwright Settings / Helper',
+    meaning: 'Sets shared browser options (baseURL, storageState) OR hands a ready-made helper value to a test.',
+    writingRule: 'In custom helpers, lines before await use(val) are setup; lines after are cleanup.',
   },
   defineConfig: {
     token: 'defineConfig',
     category: 'Playwright Config',
-    meaning: 'Wraps your config object to unlock full TypeScript autocomplete and validation.',
+    meaning: 'Wraps your config object so your editor gives autocomplete and checks spelling.',
     writingRule: 'Export from playwright.config.ts at the root of your project.',
   },
   page: {
     token: 'page',
-    category: 'Playwright Fixture',
-    meaning: 'Represents a single open browser tab where your test navigates, clicks, types, and checks UI.',
-    writingRule: 'Destructure with curly braces: async ({ page }) => { ... }',
-    mistake: 'Omitting { } around page gives you the whole fixtures container object instead.',
+    category: 'Playwright Test Helper',
+    meaning: 'Stands for a single open browser tab where your test navigates, clicks, types, and checks UI.',
+    writingRule: 'Unpack it with curly braces: async ({ page }) => { ... }',
+    mistake: 'Leaving out { } around page gives you the whole tools box instead of just the tab.',
   },
   context: {
     token: 'context',
-    category: 'Playwright Fixture',
-    meaning: 'An isolated browser profile holding cookies, localStorage, and permissions (like incognito).',
-    writingRule: 'Call context.newPage() for multi-tab flows or context.storageState() to save auth.',
+    category: 'Playwright Test Helper',
+    meaning: 'A separate browser profile holding its own cookies, login, and settings (like an incognito window).',
+    writingRule: 'Call context.newPage() for multi-tab flows or context.storageState() to save login.',
   },
   browser: {
     token: 'browser',
-    category: 'Playwright Fixture',
-    meaning: 'The running browser engine shared across tests in a worker.',
-    writingRule: 'Call await browser.newContext() to create a second isolated user session.',
+    category: 'Playwright Test Helper',
+    meaning: 'The open browser program itself, shared across tests in the same worker.',
+    writingRule: 'Call await browser.newContext() to open a second separate user session.',
   },
   request: {
     token: 'request',
-    category: 'Playwright Fixture',
-    meaning: 'Built-in HTTP client sharing cookies/config so tests can seed data or test APIs directly.',
-    writingRule: 'Use await request.post(...) in setup instead of clicking through slow UI forms.',
+    category: 'Playwright Test Helper',
+    meaning: 'Built-in API caller that shares your login cookies so tests can create test data or check APIs directly.',
+    writingRule: 'Use await request.post(...) in setup instead of clicking through slow forms.',
   },
 
   // ── Playwright Locators & Navigation ──
@@ -508,25 +508,25 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   route: {
     token: 'route',
     category: 'Playwright Network',
-    meaning: 'Intercepts matching browser network requests so your test can mock, modify, or abort them.',
-    writingRule: "Register await page.route('**/api/...', handler) BEFORE triggering the click/goto.",
+    meaning: 'Catches matching network calls before they reach the server so your test can fake, edit, or block them.',
+    writingRule: "Register await page.route('**/api/...', handler) BEFORE clicking or opening the page.",
   },
   fulfill: {
     token: 'fulfill',
     category: 'Playwright Network',
-    meaning: 'Replies to an intercepted request with fake/stubbed JSON status and body immediately.',
+    meaning: 'Replies to a caught network request right away with your own fake JSON status and data.',
     writingRule: 'Always await route.fulfill({ status: 200, json: { ... } });',
   },
   waitForResponse: {
     token: 'waitForResponse',
-    category: 'Playwright Sync',
-    meaning: 'Waits for a real network response matching a URL or predicate.',
-    writingRule: 'Start the listener promise BEFORE clicking, inside Promise.all([page.waitForResponse(...), btn.click()]).',
+    category: 'Playwright Wait',
+    meaning: 'Waits for a real network response that matches a URL or a true/false check function.',
+    writingRule: 'Start the wait BEFORE clicking, inside Promise.all([page.waitForResponse(...), btn.click()]).',
   },
   waitForEvent: {
     token: 'waitForEvent',
-    category: 'Playwright Sync',
-    meaning: 'Waits for a browser event (popup tab, download, console, dialog) without race conditions.',
+    category: 'Playwright Wait',
+    meaning: 'Waits safely for a browser event (popup tab, file download, console log, or alert box) so you never miss it.',
     writingRule: 'Pair with Promise.all([context.waitForEvent("page"), trigger.click()]) BEFORE clicking.',
   },
   evaluate: {
@@ -555,18 +555,18 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   close: {
     token: 'close',
-    category: 'Teardown',
-    meaning: 'Closes a manually opened browser page or context to free memory.',
-    writingRule: 'Test fixtures close default { page } automatically; only close custom contexts you opened.',
+    category: 'Cleanup',
+    meaning: 'Closes a browser tab or profile you opened manually to free memory.',
+    writingRule: 'Playwright closes the default { page } by itself; only close extra contexts you created.',
   },
 
   // ── Assertions & Helpers ──
   expect: {
     token: 'expect',
-    category: 'Playwright Assertion',
-    meaning: 'Verifies an element state or value. Web matchers auto-retry until timeout!',
-    writingRule: 'Write await expect(locator).toBeVisible() so Playwright retries automatically.',
-    mistake: 'Forgetting await in front of web assertions turns auto-wait checks into flaky races.',
+    category: 'Playwright Check',
+    meaning: 'Checks that an element or value matches what you want. Web checks keep retrying until time runs out!',
+    writingRule: 'Write await expect(locator).toBeVisible() so Playwright keeps retrying on its own.',
+    mistake: 'Forgetting await before web checks makes the test move on too early and flake.',
   },
   soft: {
     token: 'soft',
@@ -624,14 +624,14 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   toBe: {
     token: 'toBe',
-    category: 'Value Matcher',
-    meaning: 'Checks exact strict equality (===) on a plain number, boolean, string, or status code.',
-    writingRule: 'Plain value checks like expect(status).toBe(200) are synchronous (no await needed on expect).',
+    category: 'Exact Value Check',
+    meaning: 'Checks for an exact match (===) on a plain number, true/false value, text, or status code.',
+    writingRule: 'Plain value checks like expect(status).toBe(200) happen right away (no await needed on expect).',
   },
   toBeGreaterThan: {
     token: 'toBeGreaterThan',
-    category: 'Value Matcher',
-    meaning: 'Verifies a numeric result is strictly larger than the expected number.',
+    category: 'Number Check',
+    meaning: 'Checks that a number is bigger than the number you pass in.',
     writingRule: 'expect(itemsCount).toBeGreaterThan(0);',
   },
   all: {
@@ -643,26 +643,26 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   post: {
     token: 'post',
     category: 'API Request Method',
-    meaning: 'Sends an HTTP POST request via request.post(url, { data }) to create resources or login.',
-    writingRule: 'Use { data: { ... } } with a colon (:) to pass JSON request payloads.',
+    meaning: 'Sends an HTTP POST request via request.post(url, { data }) to create records or sign in.',
+    writingRule: 'Use { data: { ... } } with a colon (:) to pass JSON data.',
   },
   get: {
     token: 'get',
     category: 'API Request Method',
-    meaning: 'Sends an HTTP GET request via request.get(url) to fetch API state quickly.',
+    meaning: 'Sends an HTTP GET request via request.get(url) to fetch API data fast.',
     writingRule: 'Check response status with expect(res.ok()).toBe(true) or expect(res.status()).toBe(200).',
   },
   json: {
     token: 'json',
-    category: 'Response Parser',
-    meaning: 'Parses an HTTP response body text into a usable JavaScript object.',
-    writingRule: 'Always await res.json() because reading the response stream is asynchronous.',
+    category: 'Response Reader',
+    meaning: 'Turns the raw response text from a server into a usable JavaScript object.',
+    writingRule: 'Always await res.json() because reading data from the network takes a moment.',
   },
   stringify: {
     token: 'stringify',
-    category: 'JSON Serializer',
-    meaning: 'Converts a JavaScript object into a JSON string (e.g. for mock route bodies).',
-    writingRule: 'In Playwright route.fulfill({ json: obj }), passing json skips manual JSON.stringify.',
+    category: 'Object-to-Text Helper',
+    meaning: 'Turns a JavaScript object into a JSON text string (for mock responses or storage).',
+    writingRule: 'In Playwright route.fulfill({ json: obj }), passing json saves you from calling JSON.stringify.',
   },
   // ── Playwright Config & Option Keys ──
   name: {
@@ -692,111 +692,111 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   timeout: {
     token: 'timeout',
     category: 'Playwright Option Key',
-    meaning: 'Maximum wait time in milliseconds for one action or assertion before failing.',
-    writingRule: 'Override only on genuinely slow steps: await expect(banner).toBeVisible({ timeout: 10000 }).',
+    meaning: 'Maximum wait time in milliseconds for one action or check before failing.',
+    writingRule: 'Change it only on truly slow steps: await expect(banner).toBeVisible({ timeout: 10000 }).',
   },
   retries: {
     token: 'retries',
     category: 'Playwright Config Key',
-    meaning: 'How many extra times Playwright re-runs a failed test in CI before marking it failed.',
-    writingRule: 'Typical config: retries: process.env.CI ? 2 : 0 (retry on CI, fail fast locally).',
+    meaning: 'How many extra times Playwright re-runs a failed test in CI before giving up.',
+    writingRule: 'Common setup: retries: process.env.CI ? 2 : 0 (retry on CI, fail right away locally).',
   },
   workers: {
     token: 'workers',
     category: 'Playwright Config Key',
-    meaning: 'Number of parallel OS browser worker processes running tests simultaneously.',
-    writingRule: 'Each worker gets isolated browser contexts; isolate shared user accounts per workerIndex.',
+    meaning: 'Number of separate browser workers running tests at the same time.',
+    writingRule: 'Each worker runs in its own space; give each worker its own test account.',
   },
   fullyParallel: {
     token: 'fullyParallel',
     category: 'Playwright Config Key',
-    meaning: 'Lets even tests inside the SAME file run concurrently across workers instead of sequentially.',
-    writingRule: 'Enable fullyParallel: true only once every test uses isolated data with no shared state.',
+    meaning: 'Lets even tests inside the SAME file run at the same time instead of one by one.',
+    writingRule: 'Turn on fullyParallel: true only when tests never overwrite each other’s data.',
   },
   forbidOnly: {
     token: 'forbidOnly',
     category: 'Playwright Config Guard',
-    meaning: 'Fails CI immediately if someone accidentally left test.only() committed in source code.',
+    meaning: 'Stops CI with an error if anyone accidentally left test.only() in saved code.',
     writingRule: 'Standard CI guard: forbidOnly: !!process.env.CI',
   },
   reporter: {
     token: 'reporter',
     category: 'Playwright Config Key',
-    meaning: 'Chooses how test output is generated (html report, list terminal log, github, junit XML).',
+    meaning: 'Chooses how test results look (HTML report, terminal list, GitHub summary, XML).',
     writingRule: "Combine terminal + visual reports: reporter: [['list'], ['html']]",
   },
   baseURL: {
     token: 'baseURL',
     category: 'Playwright Config Key',
-    meaning: 'Root website URL prepended to relative paths passed to page.goto("/cart") and request.get(...).',
+    meaning: 'Main website address added in front of short paths in page.goto("/cart") and request.get(...).',
     writingRule: "Set baseURL inside use: { baseURL: process.env.BASE_URL ?? 'http://localhost:3000' }.",
   },
   trace: {
     token: 'trace',
     category: 'Playwright Config Key',
-    meaning: 'Controls recording time-travel DOM snapshots, console logs, and network waterfalls.',
-    writingRule: "Best CI balance: trace: 'on-first-retry' (saves CI storage unless a test retries).",
+    meaning: 'Records step-by-step screen snapshots, console messages, and network calls so you can replay failures.',
+    writingRule: "Best CI balance: trace: 'on-first-retry' (saves space unless a test fails and retries).",
   },
   screenshot: {
     token: 'screenshot',
     category: 'Playwright Config Key',
-    meaning: 'Captures PNG failure snapshots automatically into test-results/ and HTML reports.',
-    writingRule: "Use screenshot: 'only-on-failure' to keep fast passes lightweight.",
+    meaning: 'Takes a PNG picture on its own when a test fails and saves it to reports.',
+    writingRule: "Use screenshot: 'only-on-failure' to keep fast passing runs light.",
   },
   projects: {
     token: 'projects',
     category: 'Playwright Config Key',
-    meaning: 'Defines browser matrices, viewports, or setup dependency stages (e.g. Chromium + auth setup).',
-    writingRule: 'Each object in projects: [...] can override name, testMatch, dependencies, and use.',
+    meaning: 'Lists which browsers, screen sizes, or login-setup steps your tests run on.',
+    writingRule: 'Each item in projects: [...] can set its own name, testMatch, dependencies, and use.',
   },
   data: {
     token: 'data',
-    category: 'API Option Key',
-    meaning: 'Sends an HTTP request JSON/form payload body inside request.post() or request.put().',
+    category: 'API Request Data Key',
+    meaning: 'Sends JSON or form data inside request.post() or request.put().',
     writingRule: "await request.post('/api/orders', { data: { sku: 'A1', qty: 1 } });",
   },
   status: {
     token: 'status',
     category: 'HTTP Status / Property',
-    meaning: 'Numeric HTTP status code (200 OK, 201 Created, 404 Not Found) on responses or mock fulfills.',
+    meaning: 'Numbered HTTP reply code (200 OK, 201 Created, 404 Not Found) on API replies or mocks.',
     writingRule: 'Check with expect(res.status()).toBe(200) or mock with route.fulfill({ status: 500 }).',
   },
   body: {
     token: 'body',
-    category: 'HTTP Payload Key',
-    meaning: 'Raw string or Buffer response body inside route.fulfill({ status: 200, body: ... }).',
-    writingRule: 'When returning JSON objects directly, prefer { json: payload } instead of body + JSON.stringify.',
+    category: 'HTTP Data Key',
+    meaning: 'Raw text or file data sent back inside route.fulfill({ status: 200, body: ... }).',
+    writingRule: 'When sending JSON objects back, use { json: myData } instead of body + JSON.stringify.',
   },
   headers: {
     token: 'headers',
     category: 'HTTP Headers Key',
-    meaning: 'Key-value HTTP metadata (Authorization tokens, Content-Type) sent on requests or mocks.',
+    meaning: 'Extra key-value labels (like login tokens or data format) sent with a request or mock.',
     writingRule: "headers: { Authorization: `Bearer ${token}` }",
   },
   // ── Node, CI & Test Tooling ──
   process: {
     token: 'process',
-    category: 'Node.js Runtime',
-    meaning: 'Node’s built-in global object representing the running test runner process and OS environment.',
-    writingRule: 'Access secrets and CI switches via process.env.VAR_NAME instead of hardcoding secrets.',
+    category: 'Node.js Tool',
+    meaning: 'Node’s built-in object holding info about the running test runner and your computer’s settings.',
+    writingRule: 'Read secrets and CI switches via process.env.VAR_NAME instead of typing passwords in code.',
   },
   env: {
     token: 'env',
-    category: 'Environment Variables',
-    meaning: 'Key-value dictionary of OS / CI environment settings loaded into Node.',
-    writingRule: "Read variables safely with a fallback: process.env.BASE_URL ?? 'http://localhost:3000'.",
+    category: 'Environment Settings',
+    meaning: 'Key-value list of system / CI settings (like URLs and passwords) passed into Node.',
+    writingRule: "Read settings safely with a backup value: process.env.BASE_URL ?? 'http://localhost:3000'.",
   },
   CI: {
     token: 'CI',
     category: 'CI Environment Flag',
-    meaning: 'Automatically set by GitHub Actions, GitLab, Jenkins, etc. when running in automation pipelines.',
+    meaning: 'Turned on by GitHub Actions, GitLab, Jenkins, etc. whenever tests run in automated builds.',
     writingRule: 'Use !!process.env.CI to apply stricter CI rules like workers: 2, retries: 2, and forbidOnly.',
   },
   devices: {
     token: 'devices',
-    category: 'Playwright Presets',
-    meaning: 'Built-in catalog of device profiles (viewport, userAgent, touch, scale) like Desktop Chrome or iPhone 15.',
-    writingRule: "Spread preset fields into project config: use: { ...devices['Desktop Chrome'] }",
+    category: 'Ready-Made Device Profiles',
+    meaning: 'Built-in list of phone and desktop settings (screen size, touch, browser name) like Desktop Chrome or iPhone 15.',
+    writingRule: "Copy device settings into your config: use: { ...devices['Desktop Chrome'] }",
   },
   JSON: {
     token: 'JSON',
@@ -812,64 +812,64 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   setup: {
     token: 'setup',
-    category: 'Playwright Project Hook',
-    meaning: 'Aliased test function used in *.setup.ts files to authenticate or seed state once before test projects run.',
+    category: 'Playwright Setup Hook',
+    meaning: 'A renamed test() used in *.setup.ts files to sign in or add test data once before other tests run.',
     writingRule: "Rename base test clearly: import { test as setup } from '@playwright/test';",
   },
   mount: {
     token: 'mount',
-    category: 'Playwright CT API',
-    meaning: 'Renders an isolated UI component (<Button />) directly inside a real browser in Component Testing.',
-    writingRule: 'await mount(<Button label="Save" />) returns a normal Playwright Locator.',
+    category: 'Playwright Component Testing',
+    meaning: 'Shows a single UI component (<Button />) in a real browser tab for testing.',
+    writingRule: 'await mount(<Button label="Save" />) gives back a normal Playwright Locator.',
   },
   evaluateAll: {
     token: 'evaluateAll',
-    category: 'Playwright Inspection',
-    meaning: 'Runs a JavaScript callback inside the browser passing ALL matched DOM elements at once.',
-    writingRule: 'Prefer built-in locator assertions when verifying text/count rather than DOM scripts.',
+    category: 'Browser Script Check',
+    meaning: 'Runs a small JavaScript snippet inside the browser giving you ALL matching page elements at once.',
+    writingRule: 'Prefer built-in Playwright checks when checking text or counts rather than custom browser scripts.',
   },
   addInitScript: {
     token: 'addInitScript',
     category: 'Playwright Browser Hook',
-    meaning: 'Injects JavaScript to execute BEFORE the webpage’s own scripts run (great for seeding localStorage or tokens).',
-    writingRule: 'Register await page.addInitScript(...) BEFORE calling page.goto().',
+    meaning: 'Runs a small script inside the tab BEFORE the webpage’s own scripts start (handy for pre-loading tokens).',
+    writingRule: 'Call await page.addInitScript(...) BEFORE calling page.goto().',
   },
   clock: {
     token: 'clock',
     category: 'Playwright Time Control',
-    meaning: 'Controls browser timers and Date.now() deterministically (freeze clocks, fast-forward countdowns).',
+    meaning: 'Controls browser timers and Date.now() cleanly (freeze clocks or fast-forward countdowns).',
     writingRule: 'Call await page.clock.install() BEFORE goto(), then fastForward() or setFixedTime().',
   },
   // ── Additional Matchers, Methods & Operators ──
   toBeTruthy: {
     token: 'toBeTruthy',
-    category: 'Value Matcher',
-    meaning: 'Verifies a synchronous JS value is truthy (not false, 0, "", null, undefined).',
-    writingRule: 'Wait for API response flags cleanly: expect(response.ok()).toBeTruthy();',
+    category: 'Value Check',
+    meaning: 'Checks that a value counts as true right now (not false, 0, "", null, or undefined).',
+    writingRule: 'Check API success flags cleanly: expect(response.ok()).toBeTruthy();',
   },
   toBeDefined: {
     token: 'toBeDefined',
-    category: 'Value Matcher',
-    meaning: 'Checks that an API property or variable exists and is not undefined.',
+    category: 'Value Check',
+    meaning: 'Checks that a field or variable has a real value (not undefined).',
     writingRule: 'expect(order.orderId).toBeDefined();',
   },
   toHaveProperty: {
     token: 'toHaveProperty',
-    category: 'Object Matcher',
-    meaning: 'Verifies a returned JSON object contains a given field name (and optionally its exact value).',
+    category: 'Object Check',
+    meaning: 'Checks that a JSON object has a given field name (and optionally matches its value).',
     writingRule: "expect(products[0]).toHaveProperty('price');",
   },
   toMatchObject: {
     token: 'toMatchObject',
-    category: 'Object Matcher',
-    meaning: 'Checks that an object contains at least these matching properties (ignoring extra fields like timestamps).',
+    category: 'Object Check',
+    meaning: 'Checks that an object contains at least these matching fields (and ignores extra fields like timestamps).',
     writingRule: "expect(order).toMatchObject({ status: 'pending' });",
   },
   toEqual: {
     token: 'toEqual',
-    category: 'Value Matcher',
-    meaning: 'Deeply compares two arrays or objects field-by-field instead of checking object reference.',
-    writingRule: 'Use toEqual() for arrays/objects; use toBe() for primitive numbers, strings, and booleans.',
+    category: 'Value Check',
+    meaning: 'Compares two lists or objects item by item instead of checking if they are the exact same copy.',
+    writingRule: 'Use toEqual() for lists/objects; use toBe() for plain numbers, strings, and true/false values.',
   },
   toBeEnabled: {
     token: 'toBeEnabled',
@@ -933,21 +933,21 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   typeof: {
     token: 'typeof',
-    category: 'JS Runtime Type Check',
-    meaning: "Returns a string naming a value's primitive type ('string', 'number', 'boolean', 'object').",
+    category: 'Live Type Check',
+    meaning: "Gives back a word telling you what kind of value it is ('string', 'number', 'boolean', 'object').",
     writingRule: "expect(typeof product.price).toBe('number');",
   },
   keyof: {
     token: 'keyof',
-    category: 'TypeScript Operator',
-    meaning: 'Extracts all allowed property names of a TypeScript interface as a safe union.',
-    writingRule: 'Helps reusable helpers require valid field names only.',
+    category: 'TypeScript Helper',
+    meaning: 'Lists all valid field names inside a TypeScript object blueprint.',
+    writingRule: 'Helps reusable functions allow only real field names.',
   },
   as: {
     token: 'as',
-    category: 'TypeScript Alias / Cast',
-    meaning: 'Renames an import (test as setup) or tells TypeScript what specific type an expression has.',
-    writingRule: 'Avoid unsafe type casts; prefer proper return types or runtime checks first.',
+    category: 'TypeScript Rename / Type Hint',
+    meaning: 'Renames an import (test as setup) or tells TypeScript what kind of data a value is.',
+    writingRule: 'Avoid forcing types with as when you can check the value normally first.',
   },
   in: {
     token: 'in',
@@ -970,8 +970,8 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   // ── Locators, Frames, Dialogs & Downloads ──
   and: {
     token: 'and',
-    category: 'Playwright Locator Composition',
-    meaning: 'Combines two locators so an element must match BOTH locators simultaneously.',
+    category: 'Playwright Element Pairing',
+    meaning: 'Combines two element finders so the item must match BOTH at the same time.',
     writingRule: "page.getByRole('button').and(page.getByTitle('Checkout'))",
   },
   frameLocator: {
@@ -989,8 +989,8 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   setInputFiles: {
     token: 'setInputFiles',
     category: 'Playwright File Upload',
-    meaning: 'Uploads one or multiple files directly to an <input type="file"> element without OS dialog popups.',
-    writingRule: "await page.getByLabel('Avatar').setInputFiles('fixtures/avatar.png');",
+    meaning: 'Uploads one or more files straight into a file input without opening your OS file popup.',
+    writingRule: "await page.getByLabel('Avatar').setInputFiles('test-files/avatar.png');",
   },
   setFiles: {
     token: 'setFiles',
@@ -1018,15 +1018,15 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   once: {
     token: 'once',
-    category: 'Event Listener',
-    meaning: 'Listens for a browser event only ONE time, then removes the listener automatically.',
-    writingRule: "Prefer page.once('dialog', ...) over page.on(...) when handling one popup per test.",
+    category: 'Event Watcher',
+    meaning: 'Watches for a browser event ONE time, then stops watching on its own.',
+    writingRule: "Use page.once('dialog', ...) instead of page.on(...) when expecting one popup in a test.",
   },
   on: {
     token: 'on',
-    category: 'Event Listener',
-    meaning: 'Subscribes continuously to browser events like console errors, pageerror, or failed responses.',
-    writingRule: "Collect runtime errors cleanly: page.on('pageerror', (err) => errors.push(err.message));",
+    category: 'Event Watcher',
+    meaning: 'Keeps watching for browser events (console errors, crashes, or failed calls) throughout the test.',
+    writingRule: "Collect page errors cleanly: page.on('pageerror', (err) => errors.push(err.message));",
   },
   waitForURL: {
     token: 'waitForURL',
@@ -1055,33 +1055,33 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   waitFor: {
     token: 'waitFor',
-    category: 'Locator Explicit Wait',
-    meaning: 'Explicitly waits for a locator to reach attached, visible, detached, or hidden state.',
-    writingRule: "Usually omit it and write await expect(locator).toBeVisible() so failures report rich diffs.",
+    category: 'Manual Element Wait',
+    meaning: 'Manually waits until an element is attached, visible, removed, or hidden.',
+    writingRule: "Most of the time skip waitFor() and write await expect(locator).toBeVisible() — it gives clearer error details.",
   },
   // ── Network, Mocking & WebSockets ──
   abort: {
     token: 'abort',
-    category: 'Playwright Route Action',
-    meaning: 'Blocks a matching network request completely (simulating offline errors or blocking third-party trackers).',
+    category: 'Playwright Network Action',
+    meaning: 'Blocks a matching network call completely (great for testing offline errors or blocking trackers).',
     writingRule: "await page.route('**/*.analytics.js', (r) => r.abort());",
   },
   continue: {
     token: 'continue',
-    category: 'Playwright Route Action',
-    meaning: 'Forwards an intercepted request to the real backend, optionally overriding headers or POST payload.',
-    writingRule: 'Call await route.continue() if you only inspect or patch requests instead of mocking them.',
+    category: 'Playwright Network Action',
+    meaning: 'Lets a caught request continue to the real server (while letting you tweak headers or sent data first).',
+    writingRule: 'Call await route.continue() if you only want to watch or edit a request instead of faking the reply.',
   },
   fetch: {
     token: 'fetch',
-    category: 'Playwright Route Action',
-    meaning: 'Executes the real backend call from inside route.handler so your test can tweak parts of real JSON.',
+    category: 'Playwright Network Action',
+    meaning: 'Makes the real server call from inside route() so your test can adjust parts of the real JSON reply.',
     writingRule: 'const res = await route.fetch(); const body = await res.json(); await route.fulfill({ response: res, json: ... });',
   },
   routeFromHAR: {
     token: 'routeFromHAR',
-    category: 'Playwright HAR Replay',
-    meaning: 'Replays (or records with { update: true }) full HTTP Archive traffic offline for deterministic API mocking.',
+    category: 'Playwright Network Recording',
+    meaning: 'Plays back (or saves with { update: true }) a recorded network log (HAR file) so API replies stay fast and steady offline.',
     writingRule: "await page.routeFromHAR('hars/checkout.har', { url: '**/api/**' });",
   },
   setOffline: {
@@ -1105,7 +1105,7 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   routeWebSocket: {
     token: 'routeWebSocket',
     category: 'Playwright WebSocket Mock',
-    meaning: 'Intercepts live WebSocket connections so tests can inspect or push deterministic real-time messages.',
+    meaning: 'Catches live WebSocket messages so tests can inspect or send steady fake live updates.',
     writingRule: 'Register await page.routeWebSocket(/wss/, (ws) => { ... }) before connecting.',
   },
   onMessage: {
@@ -1124,7 +1124,7 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   install: {
     token: 'install',
     category: 'Playwright Clock',
-    meaning: 'Installs virtual time/timer overrides before loading the page so countdowns run under test control.',
+    meaning: 'Takes control of page clocks and timers before opening the site so countdowns stay under test control.',
     writingRule: 'Call await page.clock.install({ time: new Date(...) }) BEFORE page.goto().',
   },
   fastForward: {
@@ -1153,63 +1153,63 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   viewportSize: {
     token: 'viewportSize',
-    category: 'Responsive Testing',
-    meaning: 'Returns the current { width, height } of the open browser viewport.',
-    writingRule: 'Returns null if no viewport preset is configured.',
+    category: 'Screen Size Testing',
+    meaning: 'Returns the current { width, height } size of the open browser window.',
+    writingRule: 'Returns null if no custom screen size is set.',
   },
   boundingBox: {
     token: 'boundingBox',
-    category: 'Layout Measurement',
-    meaning: 'Returns an element’s rendered { x, y, width, height } pixel rectangle on screen.',
-    writingRule: 'Use boundingBox() to verify zero overlap, alignment, or responsive layout sizing.',
+    category: 'Screen Size Measurement',
+    meaning: 'Returns an element’s exact { x, y, width, height } position and size on screen.',
+    writingRule: 'Use boundingBox() to check that items do not overlap and fit well on mobile.',
   },
   scrollIntoViewIfNeeded: {
     token: 'scrollIntoViewIfNeeded',
     category: 'Playwright Scroll',
-    meaning: 'Scrolls the element into the visible viewport only when it is currently off-screen.',
-    writingRule: 'Click/fill already auto-scroll; call scrollIntoViewIfNeeded() before custom screenshots/hovers.',
+    meaning: 'Scrolls the item into view only when it is currently off-screen.',
+    writingRule: 'Click and fill already scroll for you; only call this before custom screenshots or hovers.',
   },
   pressSequentially: {
     token: 'pressSequentially',
     category: 'Playwright Keyboard',
-    meaning: 'Types text one character at a time firing keydown/keyup events (for autocomplete or OTP inputs).',
-    writingRule: 'Use fast fill() for normal fields; use pressSequentially() only when keystroke events matter.',
+    meaning: 'Types text one key at a time like a real keyboard (handy for search suggestions or OTP boxes).',
+    writingRule: 'Use fast fill() for normal forms; use pressSequentially() only when key-by-key typing matters.',
   },
   waitForFunction: {
     token: 'waitForFunction',
-    category: 'DOM Condition Wait',
-    meaning: 'Polls a browser-side JS condition until it returns a truthy value (e.g. all <img> elements loaded).',
-    writingRule: 'Keep the predicate pure: await page.waitForFunction(() => document.fonts.status === "loaded");',
+    category: 'Browser Condition Wait',
+    meaning: 'Keeps checking a small JavaScript condition inside the page until it becomes true (e.g. all images loaded).',
+    writingRule: 'Keep the check simple: await page.waitForFunction(() => document.fonts.status === "loaded");',
   },
   addStyleTag: {
     token: 'addStyleTag',
-    category: 'Visual Stabilization',
-    meaning: 'Injects CSS into the page (e.g. disabling animations/carets before taking visual snapshots).',
-    writingRule: 'Use animations: "disabled" option in toHaveScreenshot() first before custom CSS hacks.',
+    category: 'Visual Check Helper',
+    meaning: 'Adds CSS to the page (for example, turning off blinking cursors or animations before a screenshot).',
+    writingRule: 'Try animations: "disabled" inside toHaveScreenshot() first before writing custom CSS.',
   },
   pause: {
     token: 'pause',
-    category: 'Debugger Breakpoint',
-    meaning: 'Pauses local Playwright execution and opens Playwright Inspector to step line-by-line.',
-    writingRule: 'Remove await page.pause() before committing so CI builds never hang.',
+    category: 'Debugger Pause',
+    meaning: 'Pauses the running test and opens Playwright Inspector so you can step through line by line.',
+    writingRule: 'Remove await page.pause() before saving your final code so CI runs do not get stuck.',
   },
   configure: {
     token: 'configure',
-    category: 'Playwright Suite Mode',
-    meaning: "Configures execution mode for a describe block (such as { mode: 'parallel' } or { mode: 'serial' }).",
+    category: 'Playwright Group Mode',
+    meaning: "Sets how tests in this describe group run (like { mode: 'parallel' } or { mode: 'serial' } one by one).",
     writingRule: "test.describe.configure({ mode: 'parallel' });",
   },
   info: {
     token: 'info',
-    category: 'Test Metadata',
-    meaning: 'Returns the live TestInfo object containing parallelIndex, retry count, and attach() helper.',
-    writingRule: 'Access via test.info() inside helpers or via the 2nd test(..., (fixtures, testInfo) => ...) param.',
+    category: 'Test Details',
+    meaning: 'Gives you live info about the current test (worker index, retry count, and attach() helper).',
+    writingRule: 'Use test.info() inside helpers or the 2nd test(..., (helpers, testInfo) => ...) input.',
   },
   attach: {
     token: 'attach',
-    category: 'Test Reporting',
-    meaning: 'Attaches custom logs, JSON responses, or screenshots straight into the HTML report & trace.',
-    writingRule: "await testInfo.attach('api-payload', { body: jsonStr, contentType: 'application/json' });",
+    category: 'Test Report',
+    meaning: 'Adds extra logs, JSON text, or pictures directly into your HTML report & trace.',
+    writingRule: "await testInfo.attach('api-data', { body: jsonStr, contentType: 'application/json' });",
   },
   // ── API, Electron, Matchers & Collection Helpers ──
   put: {
@@ -1232,15 +1232,15 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   dispose: {
     token: 'dispose',
-    category: 'Teardown',
-    meaning: 'Closes a manually created APIRequestContext so sockets and memory are freed cleanly.',
-    writingRule: 'Call await apiContext.dispose() in afterAll() teardown.',
+    category: 'Cleanup',
+    meaning: 'Closes an APIRequestContext you created manually so connections and memory are cleaned up.',
+    writingRule: 'Call await apiContext.dispose() inside afterAll() cleanup.',
   },
   any: {
     token: 'any',
-    category: 'Asymmetric Matcher',
-    meaning: 'Matches ANY value of a given constructor type (expect.any(Number) or expect.any(String)).',
-    writingRule: 'Ideal for dynamic IDs or timestamps inside expect(obj).toMatchObject({ id: expect.any(String) }).',
+    category: 'Flexible Value Check',
+    meaning: 'Matches ANY value of a given type (like expect.any(Number) or expect.any(String)).',
+    writingRule: 'Handy for random IDs or timestamps inside expect(obj).toMatchObject({ id: expect.any(String) }).',
   },
   allTextContents: {
     token: 'allTextContents',
@@ -1256,9 +1256,9 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   forEach: {
     token: 'forEach',
-    category: 'Array Loop',
-    meaning: 'Runs a synchronous callback once per array item.',
-    writingRule: 'NEVER put await inside Array.forEach() — use a standard for (const x of list) loop instead!',
+    category: 'List Loop',
+    meaning: 'Runs a quick step once for each item in a list (does NOT wait for await).',
+    writingRule: 'NEVER put await inside Array.forEach() — use a normal for (const x of list) loop instead!',
     mistake: 'await inside .forEach() does not wait before moving to the next line.',
   },
   some: {
@@ -1275,8 +1275,8 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   push: {
     token: 'push',
-    category: 'Array Mutation',
-    meaning: 'Appends one or more items onto the end of an array (works on const arrays too!).',
+    category: 'Add to List',
+    meaning: 'Adds one or more items onto the end of a list (works on const lists too!).',
     writingRule: "consoleErrors.push(msg.text());",
   },
   join: {
@@ -1323,8 +1323,8 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   launch: {
     token: 'launch',
-    category: 'Playwright Electron / Browser',
-    meaning: 'Starts a browser or Electron desktop app instance programmatically.',
+    category: 'Start App / Browser',
+    meaning: 'Starts a browser or Electron desktop app directly from your code.',
     writingRule: 'await _electron.launch({ args: ["main.js"] })',
   },
   firstWindow: {
@@ -1347,15 +1347,15 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   isVisible: {
     token: 'isVisible',
-    category: 'Instant Boolean Check',
-    meaning: 'Checks right now (once, WITHOUT retrying) if the element is visible.',
-    writingRule: 'Prefer await expect(loc).toBeVisible() for assertions so auto-retry works.',
+    category: 'One-Time True / False Check',
+    meaning: 'Checks right now (once, WITHOUT retrying) whether the item is visible.',
+    writingRule: 'Use await expect(loc).toBeVisible() in tests so Playwright keeps retrying on its own.',
   },
   isDisabled: {
     token: 'isDisabled',
-    category: 'Instant Boolean Check',
-    meaning: 'Returns true right now if the control is disabled.',
-    writingRule: 'Prefer await expect(loc).toBeDisabled() in assertions so transient states retry.',
+    category: 'One-Time True / False Check',
+    meaning: 'Checks right now (once, WITHOUT retrying) whether the button or field is disabled.',
+    writingRule: 'Use await expect(loc).toBeDisabled() in tests so slow UI changes have time to settle.',
   },
   toHaveValue: {
     token: 'toHaveValue',
@@ -1389,14 +1389,14 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   },
   toBeGreaterThanOrEqual: {
     token: 'toBeGreaterThanOrEqual',
-    category: 'Numeric Matcher',
-    meaning: 'Verifies a number is >= the minimum threshold.',
+    category: 'Number Check',
+    meaning: 'Checks that a number is at least (>=) the minimum size you set.',
     writingRule: 'expect(box.width).toBeGreaterThanOrEqual(44);',
   },
   toBeLessThan: {
     token: 'toBeLessThan',
-    category: 'Numeric Matcher',
-    meaning: 'Verifies a number (e.g. timing or CLS/layout width) stays strictly below a ceiling.',
+    category: 'Number Check',
+    meaning: 'Checks that a number (like load time or layout size) stays below an upper limit.',
     writingRule: 'expect(elapsedMs).toBeLessThan(1500);',
   },
   toPass: {
@@ -1408,9 +1408,9 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   // ── Remaining Core JS Keywords ──
   switch: {
     token: 'switch',
-    category: 'Control Flow',
-    meaning: 'Matches one expression cleanly against multiple exact case branches.',
-    writingRule: 'End each case branch with break or return so execution does not fall through.',
+    category: 'Branch Choice',
+    meaning: 'Checks one value against several exact case options.',
+    writingRule: 'End each case branch with break or return so code does not keep running into the next case.',
   },
   case: {
     token: 'case',
@@ -1440,94 +1440,94 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   skip: {
     token: 'skip',
     category: 'Playwright Modifier',
-    meaning: 'Skips executing this test cleanly (can also take a runtime condition like test.skip(isMobile)).',
+    meaning: 'Skips running this test cleanly (can also skip only under a condition like test.skip(isMobile)).',
     writingRule: "Add a short reason or ticket link whenever skipping: test.skip(browserName === 'webkit', 'Reason').",
   },
   fixme: {
     token: 'fixme',
     category: 'Playwright Modifier',
-    meaning: 'Marks a known broken test as skipped until the underlying bug or environment issue is fixed.',
-    writingRule: 'Prefer test.fixme() with a tracked issue over deleting flaky coverage completely.',
+    meaning: 'Marks a known broken test as skipped until the bug or setup problem is fixed.',
+    writingRule: 'Use test.fixme() with a tracked issue instead of deleting failing test coverage.',
   },
   slow: {
     token: 'slow',
     category: 'Playwright Timeout Modifier',
-    meaning: 'Triples the default test timeout for heavy flows (e.g. file imports or large reports).',
-    writingRule: 'Call test.slow() at the top of the test instead of adding manual sleeps.',
+    meaning: 'Gives this test 3× more waiting time for heavy flows (like large file uploads or big reports).',
+    writingRule: 'Call test.slow() at the top of the test instead of adding manual pauses.',
   },
   Record: {
     token: 'Record',
-    category: 'TypeScript Utility Generic',
-    meaning: 'Describes a dictionary object mapping string keys to typed values (e.g. Record<string, string>).',
-    writingRule: 'Write angle brackets <KeyType, ValueType> after Record to type key-value maps safely.',
+    category: 'TypeScript Key-Value Helper',
+    meaning: 'Describes an object matching key names to typed values (like Record<string, string>).',
+    writingRule: 'Put <KeyType, ValueType> after Record to keep key-value maps safe from typos.',
   },
   Array: {
     token: 'Array',
-    category: 'TypeScript Generic List',
-    meaning: 'Represents a typed ordered list (Array<string> is equivalent to string[]).',
+    category: 'TypeScript List Type',
+    meaning: 'Describes a typed list in order (Array<string> means the exact same thing as string[]).',
     writingRule: 'Both string[] and Array<string> work cleanly in TypeScript.',
   },
   Partial: {
     token: 'Partial',
-    category: 'TypeScript Utility Generic',
-    meaning: 'Makes every property inside an interface optional (great for reusable test data builders/factories).',
-    writingRule: 'function buildUser(overrides: Partial<User> = {}) { return { ...defaults, ...overrides }; }',
+    category: 'TypeScript Optional Fields Helper',
+    meaning: 'Makes every field inside a blueprint optional (handy when you only want to change a few test fields).',
+    writingRule: 'function buildUser(changes: Partial<User> = {}) { return { ...defaults, ...changes }; }',
   },
   APIRequestContext: {
     token: 'APIRequestContext',
     category: 'TypeScript · Playwright API',
-    meaning: 'TypeScript type for Playwright’s request HTTP client fixture.',
+    meaning: 'TypeScript type for Playwright’s built-in request API caller.',
     writingRule: "Import with type: import { type APIRequestContext } from '@playwright/test';",
   },
   APIResponse: {
     token: 'APIResponse',
     category: 'TypeScript · Playwright API',
-    meaning: 'TypeScript type for HTTP responses returned by await request.get/post().',
-    writingRule: 'Gives autocomplete for res.status(), res.ok(), res.json(), and res.headers().',
+    meaning: 'TypeScript type for the server reply returned by await request.get() or request.post().',
+    writingRule: 'Unlocks autocomplete for res.status(), res.ok(), res.json(), and res.headers().',
   },
   Route: {
     token: 'Route',
     category: 'TypeScript · Playwright Network',
-    meaning: 'TypeScript type for an intercepted network request passed into page.route() handlers.',
-    writingRule: 'Gives autocomplete for route.fulfill(), route.continue(), route.abort(), and route.request().',
+    meaning: 'TypeScript type for a caught network call handed into page.route() handlers.',
+    writingRule: 'Unlocks autocomplete for route.fulfill(), route.continue(), route.abort(), and route.request().',
   },
 };
 
 const METHOD_SUMMARY_RULES: readonly (readonly [RegExp, string])[] = [
-  [/\.goto\(/, 'Navigates the browser tab to this URL and waits until load completes.'],
-  [/\.click\(/, 'Auto-waits until the element is visible, stable, enabled, and unobstructed, then clicks it.'],
-  [/\.fill\(/, 'Clears the input box first, then fills it cleanly with the given value.'],
-  [/\.press\(/, 'Dispatches a keyboard key press (like Enter or Escape) on the focused target.'],
-  [/\.check\(/, 'Checks the checkbox/radio only if it is not already checked.'],
-  [/\.selectOption\(/, 'Selects the matching <select> dropdown option by value or label.'],
-  [/\.hover\(/, 'Moves the mouse over the element so hover menus or tooltips appear.'],
-  [/\.route\(/, 'Registers a network interceptor before requests fire so responses can be mocked or inspected.'],
-  [/\.routeFromHAR\(/, 'Replays (or updates) captured network traffic from a HAR archive file cleanly.'],
-  [/\.setOffline\(/, 'Toggles browser context network connectivity offline or online.'],
-  [/\.routeWebSocket\(/, 'Intercepts WebSocket frames so real-time updates can be tested deterministically.'],
-  [/\.fulfill\(/, 'Sends a custom/mock HTTP response back to the browser immediately.'],
-  [/\.continue\(/, 'Forwards the intercepted network request to the real server cleanly.'],
-  [/\.abort\(/, 'Blocks the matching network request immediately.'],
-  [/\.fetch\(/, 'Fetches the real server response from inside a route interceptor so you can patch it.'],
-  [/\.waitForResponse\(/, 'Waits until a matching API network response completes.'],
-  [/\.waitForEvent\(/, 'Waits for a browser event (popup window, download, dialog) to occur.'],
-  [/\.waitForURL\(/, 'Waits until the tab navigates to a matching URL.'],
-  [/\.waitForLoadState\(/, 'Waits for the page DOM load state to finish.'],
-  [/\.waitForTimeout\(/, 'Hard fixed sleep delay (avoid in real tests — replace with auto-retrying expect()!).'],
-  [/\.frameLocator\(|\.contentFrame\(/, 'Scopes locators inside an embedded <iframe> cleanly without global switching.'],
-  [/\.setInputFiles\(|\.setFiles\(/, 'Uploads files programmatically to an <input type="file"> or file chooser without OS popups.'],
-  [/\.(?:accept|dismiss)\(/, 'Responds OK or Cancel to an alert/confirm/prompt browser dialog.'],
-  [/\.setViewportSize\(/, 'Resizes the browser viewport to test mobile/tablet responsive layouts.'],
-  [/\.scrollIntoViewIfNeeded\(/, 'Scrolls the target element into view only if it is currently outside the viewport.'],
-  [/\.pressSequentially\(/, 'Types characters one by one firing real keyboard keystrokes.'],
-  [/\.waitForFunction\(/, 'Polls a browser JS predicate until it returns truthy.'],
-  [/\.addInitScript\(/, 'Registers a browser script to run before the page’s own JavaScript executes.'],
-  [/\.clock\./, 'Controls virtual browser time deterministically for timer/date assertions.'],
-  [/\.evaluate\(/, 'Executes JavaScript directly inside the live browser page DOM.'],
-  [/\.analyze\(/, 'Runs automated Axe accessibility violation scans across the current page DOM.'],
-  [/\.launch\(|\.firstWindow\(/, 'Launches the desktop/Electron app or grabs its main BrowserWindow page.'],
-  [/\.configure\(/, 'Sets parallel/serial execution mode or retries for this describe test group.'],
-  [/\.(?:on|once)\(/, 'Attaches a runtime listener for page errors, console logs, popups, or dialogs.'],
+  [/\.goto\(/, 'Opens this web address in the browser tab and waits until the page finishes loading.'],
+  [/\.click\(/, 'Waits until the element is visible, steady, enabled, and not covered by another box, then clicks it.'],
+  [/\.fill\(/, 'Clears the input box first, then types the given text cleanly.'],
+  [/\.press\(/, 'Presses a keyboard key (like Enter or Escape) on the focused item.'],
+  [/\.check\(/, 'Checks the checkbox or radio button only if it is not already checked.'],
+  [/\.selectOption\(/, 'Picks the matching dropdown option by value or visible label.'],
+  [/\.hover\(/, 'Moves the mouse over the item so hover menus or tooltips pop up.'],
+  [/\.route\(/, 'Watches matching network calls before they reach the server so your test can fake, edit, or block them.'],
+  [/\.routeFromHAR\(/, 'Plays back (or saves) a recorded network log (HAR file) cleanly offline.'],
+  [/\.setOffline\(/, 'Switches the browser session offline or back online.'],
+  [/\.routeWebSocket\(/, 'Catches live WebSocket messages so real-time updates stay steady in tests.'],
+  [/\.fulfill\(/, 'Sends back your own fake HTTP response to the browser right away.'],
+  [/\.continue\(/, 'Lets the caught network request continue to the real server cleanly.'],
+  [/\.abort\(/, 'Blocks the matching network request right away.'],
+  [/\.fetch\(/, 'Calls the real server from inside route() so you can change part of the real JSON reply.'],
+  [/\.waitForResponse\(/, 'Waits until a matching API reply finishes coming back.'],
+  [/\.waitForEvent\(/, 'Waits for a browser event (new popup tab, download, or alert dialog) to happen.'],
+  [/\.waitForURL\(/, 'Waits until the tab address changes to a matching URL.'],
+  [/\.waitForLoadState\(/, 'Waits for the page to finish loading.'],
+  [/\.waitForTimeout\(/, 'Fixed sleep pause (avoid in real tests — use auto-retrying expect() instead!).'],
+  [/\.frameLocator\(|\.contentFrame\(/, 'Targets elements inside an embedded <iframe> cleanly.'],
+  [/\.setInputFiles\(|\.setFiles\(/, 'Uploads files straight into a file input or file picker without OS popups.'],
+  [/\.(?:accept|dismiss)\(/, 'Clicks OK or Cancel on an alert, confirm, or prompt popup box.'],
+  [/\.setViewportSize\(/, 'Resizes the browser window to test mobile and tablet screen sizes.'],
+  [/\.scrollIntoViewIfNeeded\(/, 'Scrolls the item into view only if it is currently off-screen.'],
+  [/\.pressSequentially\(/, 'Types characters one by one like real keyboard strokes.'],
+  [/\.waitForFunction\(/, 'Keeps checking a small JavaScript check inside the browser until it returns true.'],
+  [/\.addInitScript\(/, 'Runs a small script inside the browser tab before the page’s own scripts start.'],
+  [/\.clock\./, 'Takes control of browser clocks and timers so countdown and date tests run reliably.'],
+  [/\.evaluate\(/, 'Runs a short JavaScript snippet directly inside the live webpage.'],
+  [/\.analyze\(/, 'Scans the current page for accessibility issues using Axe.'],
+  [/\.launch\(|\.firstWindow\(/, 'Opens the desktop/Electron app or grabs its main window.'],
+  [/\.configure\(/, 'Sets whether tests in this group run at the same time or one by one, plus retry count.'],
+  [/\.(?:on|once)\(/, 'Watches for browser events like page errors, console logs, popups, or alert boxes.'],
   [/getByRole\(/, 'Finds the element by its accessibility role (button, link, heading, textbox) and visible name.'],
   [/getByLabel\(/, 'Finds the input linked to the matching visible <label> text.'],
   [/getByPlaceholder\(/, 'Finds the form field by its gray placeholder hint.'],
@@ -1556,44 +1556,44 @@ function isLocatorDeclaration(line: string): boolean {
 }
 
 const EXPECT_MATCHER_RULES: readonly (readonly [string, string, string])[] = [
-  ['.toBeVisible(', 'is painted & visible on screen (auto-retrying).', 'Put await before expect(...) so Playwright retries until timeout.'],
-  ['.toBeHidden(', 'disappears or is hidden from the page (auto-retrying).', 'Wait for spinners/modals cleanly with await expect(...).toBeHidden().'],
-  ['.toHaveText(', 'exact visible text matches what you expect (auto-retrying).', 'Use /text/i regex for resilient case-insensitive checks.'],
-  ['.toContainText(', 'visible text includes the expected substring (auto-retrying).', 'More resilient than exact toHaveText when surrounding labels exist.'],
-  ['.toHaveURL(', 'browser tab moved to the expected URL (auto-retrying).', 'Use a regex like /dashboard/ when dynamic IDs or query params vary.'],
-  ['.toHaveCount(', 'matches the exact expected element count (auto-retrying).', 'Prefer toHaveCount(n) over count() + toBe(n) so transient states retry.'],
-  ['.toHaveScreenshot(', 'matches the saved visual baseline image.', 'Mask dynamic timestamps/badges with { mask: [...] } to avoid false diffs.'],
-  ['.toMatchAriaSnapshot(', 'accessible ARIA role tree matches the expected YAML hierarchy.', 'Great for catching structural nav/form/menu regressions.'],
-  ['.toHaveValue(', 'form input currently holds the expected value (auto-retrying).', 'Use toHaveValue() on <input>/<select>, not toHaveText().'],
-  ['.toHaveClass(', 'CSS class list matches the expected class/regex (auto-retrying).', 'Use regex like /is-active/ when utility classes sit alongside state classes.'],
-  ['.toBeAttached(', 'element is present inside the DOM (even if not yet visible).', 'For interactive steps prefer toBeVisible().'],
-  ['.toBeEnabled(', 'is clickable/interactive (not disabled, auto-retrying).', 'Await web checks instead of reading attributes manually.'],
-  ['.toBeDisabled(', 'is disabled and cannot be submitted yet (auto-retrying).', 'Useful for testing form validation button states.'],
-  ['.toBeChecked(', 'checkbox or radio button is checked (auto-retrying).', 'Await expect(box).toBeChecked().'],
-  ['.toBeTruthy(', 'evaluates as true / HTTP 2xx success.', 'For UI checks prefer web matchers like toBeVisible; toBeTruthy works great on response.ok().'],
-  ['.toBeDefined(', 'exists and is not undefined.', 'Useful for verifying required fields returned by API payloads.'],
-  ['.toHaveProperty(', 'contains the expected object property/value.', 'Great for fast API JSON contract checks.'],
-  ['.toMatchObject(', 'matches the expected subset of object properties.', 'Allows extra fields like timestamps while verifying core response values.'],
-  ['.toContain(', 'array/string contains the expected item or substring.', 'Wait for API payloads cleanly before checking arrays.'],
-  ['.toMatch(', 'string matches the expected /regex/ pattern.', 'Useful for verifying dynamic invoice IDs, tokens, or filenames.'],
-  ['.toBe(', 'strictly equals (===) the expected value.', 'Plain value checks on status codes/numbers are synchronous (no await needed on expect).'],
-  ['.toBeGreaterThanOrEqual(', 'numeric value meets or exceeds the minimum.', 'Great for touch target >= 44px layout assertions.'],
-  ['.toBeGreaterThan(', 'numeric value is strictly greater than the expected number.', 'Avoids fragile exact-count assertions when catalogs grow dynamically.'],
-  ['.toBeLessThan(', 'numeric value stays strictly below the limit.', 'Ideal for performance latency budgets and zero-overflow checks.'],
-  ['.toPass(', 'repeats the multi-step assertion callback until it passes or times out.', 'Keep read-only checks inside toPass() without duplicating clicks/mutations.'],
+  ['.toBeVisible(', 'shows up visibly on screen (keeps retrying on its own).', 'Put await before expect(...) so Playwright keeps retrying until time runs out.'],
+  ['.toBeHidden(', 'disappears or stays hidden from the page (keeps retrying on its own).', 'Wait for loading spinners or popups to close cleanly with await expect(...).toBeHidden().'],
+  ['.toHaveText(', 'exact visible text matches what you expect (keeps retrying on its own).', 'Use /text/i pattern to ignore uppercase/lowercase differences.'],
+  ['.toContainText(', 'visible text includes this part inside it (keeps retrying on its own).', 'Safer than exact toHaveText when extra labels or spaces appear around the text.'],
+  ['.toHaveURL(', 'browser tab moved to the expected web address (keeps retrying on its own).', 'Use a /pattern/ like /dashboard/ when IDs or query strings change.'],
+  ['.toHaveCount(', 'matches the exact number of elements expected (keeps retrying on its own).', 'Use toHaveCount(n) instead of count() + toBe(n) so slow updates have time to finish.'],
+  ['.toHaveScreenshot(', 'matches the saved visual reference image.', 'Hide changing clocks/badges with { mask: [...] } so screenshots do not fail falsely.'],
+  ['.toMatchAriaSnapshot(', 'accessibility layout matches the saved role structure.', 'Great for catching broken menus, missing headings, or wrong button roles.'],
+  ['.toHaveValue(', 'form box holds the expected input text right now (keeps retrying on its own).', 'Use toHaveValue() on <input>/<select> fields, not toHaveText().'],
+  ['.toHaveClass(', 'CSS class list includes the expected class name or /pattern/ (keeps retrying on its own).', 'Use a /pattern/ like /is-active/ when an element has several classes.'],
+  ['.toBeAttached(', 'exists inside the page HTML (even if not shown visually yet).', 'For clicking or typing, prefer toBeVisible().'],
+  ['.toBeEnabled(', 'is clickable and not disabled (keeps retrying on its own).', 'Put await before web checks instead of reading HTML flags manually.'],
+  ['.toBeDisabled(', 'is disabled so users cannot submit yet (keeps retrying on its own).', 'Great for checking form validation button states.'],
+  ['.toBeChecked(', 'checkbox or radio button is checked (keeps retrying on its own).', 'Await expect(box).toBeChecked().'],
+  ['.toBeTruthy(', 'counts as true / HTTP 2xx success.', 'For screen checks prefer toBeVisible(); toBeTruthy works nicely on response.ok().'],
+  ['.toBeDefined(', 'exists and has a real value (not undefined).', 'Useful for making sure required fields came back from an API call.'],
+  ['.toHaveProperty(', 'has the expected object field name (and optional value).', 'Great for quick API JSON structure checks.'],
+  ['.toMatchObject(', 'includes these matching fields inside the object.', 'Ignores extra fields like timestamps while checking the fields you care about.'],
+  ['.toContain(', 'list or text includes the expected item or part.', 'Wait for API replies cleanly before checking list items.'],
+  ['.toMatch(', 'text matches the expected /regex/ pattern.', 'Handy for checking invoice numbers, tokens, or file names.'],
+  ['.toBe(', 'matches the exact value (===).', 'Plain value checks on numbers or status codes happen right away (no await needed on expect).'],
+  ['.toBeGreaterThanOrEqual(', 'number is at least (>=) this minimum.', 'Great for checking mobile button tap sizes (>= 44px).'],
+  ['.toBeGreaterThan(', 'number is bigger than the expected count.', 'Avoids fragile exact counts when live store lists grow.'],
+  ['.toBeLessThan(', 'number stays smaller than this upper limit.', 'Ideal for load-speed limits and zero-overflow layout checks.'],
+  ['.toPass(', 'keeps re-running the check block inside until every inner expect() passes or time runs out.', 'Put only read/check steps inside toPass() — do not repeat clicks inside it.'],
 ];
 
 function explainExpectLine(trimmed: string): { summary: string; rule: string } {
   const prefix = trimmed.includes('.soft(')
-    ? 'Softly checks (records mismatches without halting immediately) that the target'
+    ? 'Checks gently (notes failures without stopping the rest of the test right away) that the target'
     : 'Checks that the target';
   const hit = EXPECT_MATCHER_RULES.find(([matcher]) => trimmed.includes(matcher));
   if (hit) {
     return { summary: `${prefix} ${hit[1]}`, rule: hit[2] };
   }
   return {
-    summary: `${prefix} passes the assertion (web matchers auto-retry until timeout).`,
-    rule: 'Await web assertions on locators/page; synchronous checks on numbers/strings do not wait.',
+    summary: `${prefix} passes the check (web checks keep retrying until time runs out).`,
+    rule: 'Put await before screen checks; plain checks on numbers or text run right away with no await.',
   };
 }
 
@@ -1611,13 +1611,13 @@ function explainCliCommand(trimmed: string): { summary: string; rule: string } {
     return { summary: 'Runs tests specifically on the selected config project (browser, mobile, or setup).', rule: 'Matches project names defined under projects: [...] in playwright.config.ts.' };
   }
   if (trimmed.includes('--reporter')) {
-    return { summary: 'Runs the Playwright suite and writes output using the specified CI/terminal report format.', rule: 'Configure default reporters in playwright.config.ts or override in CI pipelines.' };
+    return { summary: 'Runs the Playwright tests and saves results in the chosen report format.', rule: 'Set default reports in playwright.config.ts or change it via command line in CI.' };
   }
   return {
     summary: trimmed.startsWith('npx')
-      ? 'Runs a Playwright/Node CLI command directly in your terminal.'
-      : 'Runs a Node/package manager command in your terminal.',
-    rule: 'Terminal commands execute in your shell — not inside .spec.ts files.',
+      ? 'Runs a Playwright/Node tool command directly in your terminal.'
+      : 'Runs a Node/package command in your terminal.',
+    rule: 'Terminal commands run in your command prompt — not inside .spec.ts test files.',
   };
 }
 
@@ -1634,22 +1634,22 @@ const LINE_RULES: readonly LineRule[] = [
   {
     match: (t) => /^(\/\/|#|\*|<!--)/.test(t),
     explain: () => ({
-      summary: 'A human-only comment note explaining what surrounding lines do (ignored at runtime).',
-      rule: 'Use // in JS/TS, # in shell scripts, and <!-- ... --> in HTML snippets.',
+      summary: 'A human-only note explaining what nearby lines do (Playwright skips over comments when running).',
+      rule: 'Use // in JS/TS, # in terminal scripts, and <!-- ... --> in HTML snippets.',
     }),
   },
   {
     match: (t) => t.startsWith('import '),
     explain: (t) => ({
-      summary: `Brings reusable helpers (${t.includes('{') ? 'named exports inside { }' : 'a module'}) into this file.`,
+      summary: `Brings reusable helpers (${t.includes('{') ? 'named items inside { }' : 'a file or library'}) into this file.`,
       rule: 'Always wrap named imports like { test, expect } in curly braces.',
     }),
   },
   {
     match: (t) => t.startsWith('export default defineConfig'),
     explain: () => ({
-      summary: 'Exports your global Playwright configuration (browsers, retries, baseURL, traces).',
-      rule: 'defineConfig gives TypeScript autocomplete for every Playwright setting.',
+      summary: 'Shares your main Playwright settings (browsers, retries, baseURL, traces) with the test runner.',
+      rule: 'defineConfig unlocks editor autocomplete for every Playwright setting.',
     }),
   },
   {
@@ -1659,8 +1659,8 @@ const LINE_RULES: readonly LineRule[] = [
   {
     match: (t) => t.startsWith('test.describe.configure('),
     explain: () => ({
-      summary: 'Configures how tests in this describe block execute (e.g. parallel vs serial retries).',
-      rule: "Use { mode: 'parallel' } when all tests in the file are isolated.",
+      summary: 'Sets how tests inside this group run (for example, at the same time in parallel or one-by-one).',
+      rule: "Use { mode: 'parallel' } when all tests in the file keep their own separate test data.",
     }),
   },
   {
@@ -1674,78 +1674,78 @@ const LINE_RULES: readonly LineRule[] = [
     match: (t) => t.startsWith('test.beforeEach(') || t.startsWith('test.afterEach('),
     explain: (t) => ({
       summary: t.startsWith('test.beforeEach(')
-        ? 'Runs shared setup automatically before every test in this group or file.'
-        : 'Runs automatic cleanup after every test finishes (even if it fails).',
-      rule: 'Mark the hook async ({ page }) => { ... } whenever it uses await.',
+        ? 'Runs shared setup on its own before every test in this group or file.'
+        : 'Runs cleanup by itself after every test finishes (even if the test fails).',
+      rule: 'Put async ({ page }) => { ... } on the hook whenever it uses await inside.',
     }),
   },
   {
     match: (t) => t.startsWith('test.step(') || t.startsWith('await test.step('),
     explain: () => ({
-      summary: 'Groups multiple lines into one labeled step in Playwright HTML reports & Trace Viewer.',
+      summary: 'Groups lines under one clear label inside Playwright HTML reports & Trace Viewer.',
       rule: 'Always await test.step("Step name", async () => { ... });',
     }),
   },
   {
     match: (t) => t.startsWith('test.use('),
     explain: () => ({
-      summary: 'Overrides browser context settings (such as storageState, locale, or viewport) just for this file or describe block.',
-      rule: 'Place test.use({ ... }) at top-level or right inside describe(), not inside an individual test().',
+      summary: 'Changes browser settings (like saved login storageState, language, or screen size) just for this file or group.',
+      rule: 'Put test.use({ ... }) at the top of the file or describe(), not inside an individual test().',
     }),
   },
   {
     match: (t) => /^test\.(?:only|skip|fixme|slow)\b/.test(t),
     explain: (t) => ({
       summary: t.startsWith('test.only')
-        ? 'Focuses test execution strictly on this single test/group during local debugging.'
-        : 'Controls conditional skipping, known-broken tracking (fixme), or 3x timeout budget (slow).',
+        ? 'Runs ONLY this single test or group while you debug locally.'
+        : 'Skips this test for now, marks a known bug (fixme), or gives it 3× more wait time (slow).',
       rule: t.startsWith('test.only')
-        ? 'Never commit test.only() — forbidOnly: !!process.env.CI fails CI builds when .only is present.'
-        : 'Keep skipped/fixme tests linked to tracked issues so coverage does not disappear permanently.',
+        ? 'Never save test.only() into final code — forbidOnly: !!process.env.CI stops CI builds if .only is left behind.'
+        : 'Keep skipped/fixme tests linked to tracked tasks so test coverage is not forgotten.',
     }),
   },
   {
     match: (t) => /^test\s*\(/.test(t) || t.startsWith('setup('),
     explain: (t) => ({
       summary: t.startsWith('setup(')
-        ? 'Defines a pre-test setup task (e.g. signing in once and saving auth storageState for all tests).'
-        : 'Defines a single isolated Playwright test case with a fresh browser tab ({ page }).',
-      rule: 'Wrap fixtures in curly braces: async ({ page }) => { ... }; or async ({ request }) => { ... };',
+        ? 'Defines a pre-test setup step (like signing in once and saving cookies for all tests).'
+        : 'Starts one clean test case with its own fresh browser tab ({ page }).',
+      rule: 'Wrap ready-made test helpers in curly braces: async ({ page }) => { ... }; or async ({ request }) => { ... };',
     }),
   },
   {
     match: (t) => /^(export\s+)?interface\s+/.test(t) || /^(export\s+)?type\s+/.test(t),
     explain: () => ({
-      summary: 'Defines a TypeScript blueprint specifying required property names and value types.',
-      rule: 'Interfaces catch misspelled fields in your editor before tests even run.',
+      summary: 'Creates a TypeScript blueprint listing required field names and types.',
+      rule: 'Interfaces catch misspelled field names in your editor before tests even run.',
     }),
   },
   {
     match: (t) => /^(export\s+)?class\s+/.test(t),
     explain: () => ({
-      summary: 'Starts a reusable Page Object class bundling one page’s locators and user actions.',
-      rule: 'Name classes with PascalCase (LoginPage) and keep expect() assertions inside test files.',
+      summary: 'Starts a reusable Page Object class holding one screen’s element finders and actions.',
+      rule: 'Capitalize class names (LoginPage) and keep expect() checks inside your test files.',
     }),
   },
   {
     match: (t) => t.startsWith('constructor('),
     explain: () => ({
-      summary: 'Runs automatically when someone creates new YourPage(page) to save the browser tab and locators.',
-      rule: 'constructor(private readonly page: Page) stores this.page automatically.',
+      summary: 'Runs by itself when someone writes new YourPage(page) to save the browser tab and buttons.',
+      rule: 'constructor(private readonly page: Page) saves this.page for you with no extra line.',
     }),
   },
   {
     match: (t) => /^async\s+(?:function\s+)?[a-zA-Z_$][\w$]*\s*\(/.test(t),
     explain: () => ({
-      summary: 'Declares an async helper action/method that can pause on await steps inside.',
-      rule: 'Async helpers always return a Promise<void> (or a typed value once awaited).',
+      summary: 'Creates an async helper action that is allowed to pause on await steps inside.',
+      rule: 'Async helpers return Promise<void> (or a typed result once you await them).',
     }),
   },
   {
     match: (t) => t.includes('base.extend'),
     explain: () => ({
-      summary: 'Extends Playwright’s built-in test runner with your own custom reusable fixtures.',
-      rule: 'Inside a fixture, run setup, call await use(value), then run teardown below.',
+      summary: 'Adds your own custom ready-made test helpers onto Playwright’s built-in test runner.',
+      rule: 'Inside a custom helper, run setup first, call await use(value), then run cleanup below it.',
     }),
   },
   {
@@ -1755,40 +1755,40 @@ const LINE_RULES: readonly LineRule[] = [
   {
     match: (t) => t.startsWith('await Promise.all('),
     explain: () => ({
-      summary: 'Runs multiple async tasks concurrently (e.g. waitForEvent/waitForResponse + trigger click) so no event is missed.',
-      rule: 'Put the wait listener BEFORE the click inside the [ ... ] array.',
+      summary: 'Runs two async steps at the same time (like waiting for a network reply + clicking) so nothing is missed.',
+      rule: 'Put the wait step BEFORE the click inside the [ ... ] list.',
     }),
   },
   {
     match: isLocatorDeclaration,
     explain: () => ({
-      summary: 'Saves a lazy reusable locator recipe without touching the browser yet.',
-      rule: 'Defining a locator is synchronous — NO await here; put await when you click or assert.',
+      summary: 'Saves a reusable element finder (nothing touches the webpage yet).',
+      rule: 'Creating an element finder happens right away — NO await here; put await when you click or check it.',
     }),
   },
   {
     match: (t) => /^(?:const|let)\s+/.test(t),
     explain: (t) => ({
       summary: t.includes('await')
-        ? 'Waits for an async step (API call, response, text read, or new tab) and stores its result.'
-        : 'Creates a named container holding data, config, or a reusable helper object.',
-      rule: 'Use const by default; only choose let if the variable will be reassigned later.',
+        ? 'Waits for a step (API call, server reply, text read, or new tab) and saves its result.'
+        : 'Creates a named box to hold data, settings, or a helper object.',
+      rule: 'Use const by default; only choose let if you will change the value later.',
     }),
   },
   {
     match: isAssignmentWithoutKeyword,
     explain: (t) => ({
       summary: t.includes('await')
-        ? 'Waits for an async operation and updates an existing variable with its new value.'
-        : 'Updates an existing let variable with a new computed or fallback value.',
-      rule: 'Only variables declared with let (not const) can be reassigned with =.',
+        ? 'Waits for a step and updates an existing variable with its new value.'
+        : 'Updates an existing let variable with a new value.',
+      rule: 'Only variables created with let (not const) can be given a new value with =.',
     }),
   },
   {
     match: (t) => t.startsWith('await '),
     explain: (t) => ({
       summary: explainMethodCall(t),
-      rule: 'Keep await in front of browser commands so steps execute strictly one after another.',
+      rule: 'Keep await in front of browser commands so steps run cleanly one after another.',
     }),
   },
   {
@@ -1825,96 +1825,96 @@ const LINE_RULES: readonly LineRule[] = [
 
 const PROPERTY_LINE_RULES: Record<string, { summary: string; rule?: string }> = {
   baseURL: {
-    summary: 'Sets the root website URL so tests can write short paths like page.goto("/cart").',
-    rule: 'Read from process.env.BASE_URL ?? "http://localhost:3000" so the same suite runs locally and in staging.',
+    summary: 'Sets the main website address so tests can write short paths like page.goto("/cart").',
+    rule: 'Read from process.env.BASE_URL ?? "http://localhost:3000" so the same tests work locally and in staging.',
   },
   trace: {
-    summary: 'Configures Playwright Trace Viewer recording (DOM snapshots, console, and network timeline).',
-    rule: 'Use "on-first-retry" so green tests stay fast while retried flakes capture full diagnostics.',
+    summary: 'Turns on step-by-step Trace recording (screen snapshots, console logs, and network calls).',
+    rule: 'Use "on-first-retry" so passing tests stay fast while retried failures record full details.',
   },
   screenshot: {
-    summary: 'Controls when Playwright saves PNG failure screenshots automatically.',
-    rule: '"only-on-failure" keeps artifacts lightweight on passing runs.',
+    summary: 'Controls when Playwright saves PNG failure pictures on its own.',
+    rule: '"only-on-failure" keeps saved files light when tests pass.',
   },
   retries: {
-    summary: 'Sets how many automatic retry attempts run after a test fails.',
-    rule: 'Keep retries at 0 locally (to spot flakes early) and 1–2 on CI.',
+    summary: 'Sets how many automatic extra tries run after a test fails.',
+    rule: 'Keep retries at 0 on your laptop (to catch flaky tests early) and 1–2 on CI.',
   },
   workers: {
-    summary: 'Controls how many parallel OS worker processes execute test files simultaneously.',
-    rule: 'Each worker runs in an isolated process; keep test accounts unique per testInfo.parallelIndex.',
+    summary: 'Sets how many separate worker browsers run test files at the same time.',
+    rule: 'Each worker runs in its own space; give each worker its own test account using testInfo.parallelIndex.',
   },
   fullyParallel: {
-    summary: 'Allows tests inside the same file to run concurrently across workers.',
-    rule: 'Enable only when tests create isolated data and never mutate shared records.',
+    summary: 'Lets tests inside the same file run at the same time across workers.',
+    rule: 'Turn this on only when each test uses its own data and never changes shared records.',
   },
   forbidOnly: {
-    summary: 'Fails CI immediately if anyone left a .only debug modifier in source control.',
+    summary: 'Stops CI with an error if anyone left a .only debug flag in saved code.',
     rule: 'Standard setting: forbidOnly: !!process.env.CI',
   },
   reporter: {
-    summary: 'Selects report generators (HTML report, terminal list output, GitHub summary, JUnit XML).',
+    summary: 'Picks how test reports are saved (HTML page, terminal list, GitHub summary, XML).',
   },
   timeout: {
-    summary: 'Overrides the maximum wait duration (in milliseconds) before failing.',
+    summary: 'Changes the maximum wait time (in milliseconds) before a step fails.',
     rule: 'Timeouts are always milliseconds (5000 = 5 seconds).',
   },
   storageState: {
-    summary: 'Loads saved cookies & localStorage JSON so tests start already authenticated.',
-    rule: 'Generate the JSON once in a setup project instead of logging in via UI before every test.',
+    summary: 'Loads saved cookies & login data from a JSON file so tests start already signed in.',
+    rule: 'Create the JSON file once in a setup step instead of logging in through the UI before every test.',
   },
   headless: {
-    summary: 'Runs the browser invisibly without opening a visible desktop window (true on CI).',
+    summary: 'Runs the browser in the background without opening a visible window (true on CI).',
   },
   viewport: {
-    summary: 'Sets fixed browser window width and height in pixels for consistent layout & visual snapshots.',
+    summary: 'Sets fixed browser window width and height in pixels so layout & screenshot checks stay steady.',
   },
   use: {
-    summary: 'Opens shared browser/context defaults inherited by every test in this config or project.',
-    rule: 'All keys inside use: { ... } use colon (:) syntax.',
+    summary: 'Sets shared browser defaults used by every test in this config or project.',
+    rule: 'All settings inside use: { ... } use a colon (:).',
   },
   projects: {
-    summary: 'Defines browser/device targets or setup dependency stages for your suite.',
+    summary: 'Lists which browsers, screen sizes, or login-setup steps your tests run on.',
   },
   testDir: {
-    summary: 'Points Playwright to the root folder where *.spec.ts test files live.',
+    summary: 'Points Playwright to the main folder where your *.spec.ts test files live.',
   },
   testMatch: {
-    summary: 'Filters which test filenames belong to this project (e.g. **/*.setup.ts).',
+    summary: 'Picks which test file names belong to this project (like **/*.setup.ts).',
   },
   dependencies: {
-    summary: 'Runs prerequisite projects (such as auth setup) BEFORE this project starts.',
+    summary: 'Runs required setup steps (like signing in) BEFORE this project starts.',
   },
   ignoreHTTPSErrors: {
-    summary: 'Allows HTTPS staging/self-signed certs without throwing browser SSL certificate errors.',
+    summary: 'Allows local/staging HTTPS test sites even without a live SSL certificate.',
   },
   status: {
-    summary: 'Sets or asserts the numeric HTTP status code (200 OK, 201 Created, 404, 500).',
+    summary: 'Sets or checks the numbered HTTP reply code (200 OK, 201 Created, 404, 500).',
   },
   json: {
-    summary: 'Serializes this object automatically into a JSON response with Content-Type: application/json.',
+    summary: 'Turns this object into a JSON API reply with Content-Type: application/json automatically.',
   },
   body: {
-    summary: 'Supplies raw string or Buffer payload bytes for the HTTP response/mock.',
+    summary: 'Gives raw text or file data to send back in an API mock or request.',
   },
   headers: {
-    summary: 'Attaches HTTP header key-value pairs (such as Authorization or Content-Type).',
+    summary: 'Adds extra HTTP labels (like login tokens or Content-Type).',
   },
   data: {
-    summary: 'Sends a JSON or form payload body with an API request.',
+    summary: 'Sends JSON or form data along with an API request.',
   },
   name: {
-    summary: 'Specifies the accessible role label (e.g. button text) or project display name.',
-    rule: 'Always separate key and string with a colon (:): { name: "Save" }.',
+    summary: 'Sets the visible button/label name to find or names a config project.',
+    rule: 'Always separate the key and text with a colon (:): { name: "Save" }.',
   },
   exact: {
-    summary: 'Controls whether text matching requires an exact full match (true) or substring (false).',
+    summary: 'Controls whether text must match word-for-word (true) or just part of the text (false).',
   },
   hasText: {
-    summary: 'Filters container locators down to items containing this visible text.',
+    summary: 'Narrows a list of elements down to only items showing this text.',
   },
   has: {
-    summary: 'Filters container locators down to parents containing a matching child locator.',
+    summary: 'Narrows a list of outer containers down to only parents that hold a matching inner element.',
   },
 };
 
@@ -2000,14 +2000,14 @@ function explainStringToken(cleaned: string, before: string): TokenGuide {
     return {
       token: cleaned,
       category: 'URL / Route String',
-      meaning: `Web address, relative path, or wildcard route Playwright opens or intercepts (${inner}).`,
-      writingRule: 'Relative paths like "/login" automatically combine with baseURL from playwright.config.ts.',
+      meaning: `Web address, short page path, or pattern that Playwright opens or watches (${inner}).`,
+      writingRule: 'Short paths like "/login" add automatically onto your baseURL in playwright.config.ts.',
     };
   }
   return {
     token: cleaned,
     category: 'Text Value (String)',
-    meaning: `Plain text data ("${inner}") passed as input — quotes tell JavaScript this is literal text, not a keyword or variable.`,
+    meaning: `Exact plain text ("${inner}") — quotes tell JavaScript this is text, not a keyword or variable.`,
     writingRule: 'Match opening and closing quotes (\'...\' or "..."); use backticks (`...`) if inserting ${variables}.',
   };
 }

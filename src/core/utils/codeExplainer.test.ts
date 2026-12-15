@@ -17,12 +17,12 @@ describe('codeExplainer', () => {
     const lines = explainCodeLines(sample);
     expect(lines).toHaveLength(7);
     expect(lines[0].summary).toContain('Brings reusable helpers');
-    expect(lines[1].rule).toContain('Wrap fixtures in curly braces');
-    expect(lines[2].summary).toContain('lazy reusable locator recipe');
+    expect(lines[1].rule).toContain('Wrap ready-made test helpers in curly braces');
+    expect(lines[2].summary).toContain('reusable element finder');
     expect(lines[3].summary).toContain('command');
     expect(lines[4].summary).toContain('Chained step');
     expect(lines[5].summary).toContain('clicks it');
-    expect(lines[6].summary).toContain('painted & visible');
+    expect(lines[6].summary).toContain('shows up visibly');
   });
 
   it('returns plain-English syntax guides across Playwright methods, TS types, operators, and regexes', () => {
@@ -35,13 +35,13 @@ describe('codeExplainer', () => {
     expect(getTokenGuide('/checkout/i')?.category).toBe('Regex Pattern');
     expect(getTokenGuide('`/orders/${id}`')?.category).toBe('Template String');
     expect(getTokenGuide('name')?.category).toBe('Playwright Option Key');
-    expect(getTokenGuide('process')?.category).toBe('Node.js Runtime');
+    expect(getTokenGuide('process')?.category).toBe('Node.js Tool');
     expect(getTokenGuide('?.')?.category).toBe('Optional Chaining');
     expect(getTokenGuide('??')?.category).toBe('Nullish Coalescing');
     expect(getTokenGuide('toHaveProperty')?.writingRule).toContain('price');
     expect(getTokenGuide('frameLocator')?.meaning).toContain('<iframe>');
     expect(getTokenGuide('waitForTimeout')?.category).toContain('Anti-Pattern');
-    expect(getTokenGuide('routeFromHAR')?.meaning).toContain('HTTP Archive');
+    expect(getTokenGuide('routeFromHAR')?.meaning).toContain('HAR file');
     expect(getTokenGuide('toMatchAriaSnapshot')?.category).toBe('Accessibility Snapshot');
     expect(getTokenGuide('toPass')?.category).toBe('Retry Block Assertion');
     expect(getTokenGuide('emailBox', "const emailBox = page.getByLabel('Email');", 6)?.category).toBe('Variable Name You Chose');
@@ -73,8 +73,8 @@ describe('codeExplainer', () => {
 
   it('explains config options, test modifiers, utility types, and destructured aliases', () => {
     expect(getTokenGuide('only')?.category).toBe('Playwright Modifier · Local Debug Only');
-    expect(getTokenGuide('Record')?.category).toBe('TypeScript Utility Generic');
-    expect(getTokenGuide('APIResponse')?.meaning).toContain('HTTP responses');
+    expect(getTokenGuide('Record')?.category).toBe('TypeScript Key-Value Helper');
+    expect(getTokenGuide('APIResponse')?.meaning).toContain('server reply');
     const destructuredSample = 'const { data: orderData } = body;';
     expect(getTokenGuide('orderData', destructuredSample, destructuredSample.indexOf('orderData'))?.category).toBe(
       'Destructured Alias Name',
@@ -88,10 +88,10 @@ describe('codeExplainer', () => {
       '  retries: 2,',
       '});',
     ].join('\n'));
-    expect(config[0].summary).toContain('Overrides browser context settings');
-    expect(config[1].summary).toContain('Focuses test execution strictly on this single test');
-    expect(config[2].summary).toContain('root website URL');
-    expect(config[3].summary).toContain('Trace Viewer recording');
-    expect(config[4].summary).toContain('automatic retry attempts');
+    expect(config[0].summary).toContain('Changes browser settings');
+    expect(config[1].summary).toContain('Runs ONLY this single test');
+    expect(config[2].summary).toContain('main website address');
+    expect(config[3].summary).toContain('Trace recording');
+    expect(config[4].summary).toContain('automatic extra tries');
   });
 });
