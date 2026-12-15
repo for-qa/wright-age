@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>JS &amp; TS Coding Rules for Non-Coders — Playwright Learning Path</title>
+  <meta name="description" content="Plain-English guide to JavaScript and TypeScript grammar, punctuation, async/await, destructuring, objects, and writing rules used in Playwright tests." />
+</head>
+<body>
+  <div id="topbar">
+    <div class="tb-brand"><div class="tb-brand-icon">PW</div>
+      <div><div class="tb-brand-name">Playwright Learning Path</div><div class="tb-brand-sub">E2E Testing Guide</div></div>
+    </div>
+    <a class="tb-back" href="../index.html">← Back to Index</a>
+    <div class="tb-topic-title">JS &amp; TS Coding Rules</div>
+  </div>
+
+  <div class="page-wrap"><div class="wrap">
+    <nav id="nav-js-ts">
+      <div class="nav-logo"><div class="v">Phase 0</div><h2>Coding Rules</h2></div>
+      <div class="nav-group">Start Here</div>
+      <a href="#js-anatomy">Read a Test Like English</a>
+      <a href="#js-punctuation">Punctuation Cheat Table</a>
+      <div class="nav-group">Building Blocks</div>
+      <a href="#js-variables">const vs let</a>
+      <a href="#js-strings">Strings, Backticks &amp; Regex</a>
+      <a href="#js-objects-arrays">Objects {} vs Arrays []</a>
+      <div class="nav-group">Playwright Syntax</div>
+      <a href="#js-arrows">Arrow Functions =&gt;</a>
+      <a href="#js-async">async / await Golden Rule</a>
+      <a href="#js-destructuring">Why ({ page }) Has Braces</a>
+      <a href="#js-typescript">TypeScript (: Type)</a>
+      <div class="nav-group">Watch Out!</div>
+      <a href="#js-mistakes">⚠ 6 Beginner Mistakes</a>
+      <div class="nav-group">Reference</div>
+      <a href="#js-takeaways">Key Takeaways</a>
+      <a href="#js-cheatsheet">Quick Rule Sheet</a>
+    </nav>
+
+    <div class="content">
+      <div class="hero" id="js-top">
+        <div class="hero-tags">
+          <span class="hero-tag">Phase 0</span>
+          <span class="hero-tag">Zero Coding Required</span>
+          <span class="hero-tag">Writing Rules</span>
+        </div>
+        <h1>JS &amp; TS <span>Coding Rules</span></h1>
+        <p>Brackets, arrows, and words like <code>async ({ page }) =&gt;</code> look cryptic at first. This visual guide explains every symbol, grammar rule, and <em>why Playwright is written that way</em> in plain English.</p>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-n">9</div><div class="stat-l">Core Grammar Rules</div></div>
+          <div class="stat"><div class="stat-n">6</div><div class="stat-l">Mistakes Demystified</div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="js-anatomy">
+        <div class="sec-label">📖 Big Picture</div>
+        <h2>How to Read a Playwright Test Like English</h2>
+        <p>You do not need to memorize hundreds of programming rules to write clean Playwright tests. Every Playwright test follows the exact same 5-part skeleton from top to bottom:</p>
+
+        <div class="pipe">
+          <div class="pipe-step">
+            <div class="pipe-ph ph1-c">Step 1 · Import</div>
+            <div class="pipe-name">Open Toolbox</div>
+            <div class="pipe-pts"><code>import { test }</code></div>
+          </div>
+          <div class="pipe-step">
+            <div class="pipe-ph ph2-c">Step 2 · Name</div>
+            <div class="pipe-name">Describe Test</div>
+            <div class="pipe-pts"><code>test('login', ...)</code></div>
+          </div>
+          <div class="pipe-step">
+            <div class="pipe-ph ph3-c">Step 3 · Setup</div>
+            <div class="pipe-name">Allow Pauses</div>
+            <div class="pipe-pts"><code>async ({ page })</code></div>
+          </div>
+          <div class="pipe-step">
+            <div class="pipe-ph ph4-c">Step 4 · Act</div>
+            <div class="pipe-name">Drive Browser</div>
+            <div class="pipe-pts"><code>await btn.click()</code></div>
+          </div>
+          <div class="pipe-step">
+            <div class="pipe-ph ph5-c">Step 5 · Verify</div>
+            <div class="pipe-name">Auto-Retry Check</div>
+            <div class="pipe-pts"><code>await expect(...)</code></div>
+          </div>
+        </div>
+
+        <div class="card ph1-card">
+          <div class="card-head">
+            <div class="card-num">1</div>
+            <div class="card-title">Annotated Starter Test</div>
+            <span class="card-badge">Interactive</span>
+          </div>
+          <div class="card-body">
+            <pre><code>import { test, expect } from '@playwright/test';
+
+test('user can sign in', async ({ page }) => {
+  await page.goto('https://shop.example.com/login');
+
+  const emailBox = page.getByLabel('Email');
+  await emailBox.fill('qa@example.com');
+
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/dashboard/);
+});</code></pre>
+            <div class="note note-tip">
+              <span class="note-i">i</span>
+              <p><strong>Click any underlined word</strong> (like <code>async</code>, <code>const</code>, <code>=&gt;</code>, or <code>await</code>) inside any dark code box, or click <strong>Explain</strong> in its toolbar for a line-by-line guide.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="js-punctuation">
+        <div class="sec-label">🔣 Symbols Guide</div>
+        <h2>The Punctuation Rules (What Every Mark Means)</h2>
+        <p>In JavaScript &amp; TypeScript, every bracket and symbol has one exact job. Use this lookup sheet whenever you wonder which mark to type:</p>
+
+        <div class="table-wrap">
+          <table class="bordered">
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Role</th>
+                <th>Plain-English Meaning &amp; Example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="cn">.</td>
+                <td><span class="p p-blue">Access</span></td>
+                <td>Reach inside or call an action on the left item: <code>page.goto('/')</code></td>
+              </tr>
+              <tr>
+                <td class="cn">()</td>
+                <td><span class="p p-teal">Run</span></td>
+                <td>Execute this action right now (inputs go inside): <code>btn.click()</code></td>
+              </tr>
+              <tr>
+                <td class="cn">{}</td>
+                <td><span class="p p-violet">Group / Object</span></td>
+                <td>Wraps multi-line steps OR holds named settings: <code>{ name: 'Save' }</code></td>
+              </tr>
+              <tr>
+                <td class="cn">[]</td>
+                <td><span class="p p-amber">List</span></td>
+                <td>Ordered list of items, or pick one item by index: <code>tags[0]</code></td>
+              </tr>
+              <tr>
+                <td class="cn">:</td>
+                <td><span class="p p-green">Pair / Type</span></td>
+                <td>Pairs key to value inside <code>{}</code>, or sets TS type: <code>name: 'Save'</code></td>
+              </tr>
+              <tr>
+                <td class="cn">= vs ===</td>
+                <td><span class="p p-gray">Store vs Ask</span></td>
+                <td><code>=</code> saves a value; <code>===</code> asks if two values match</td>
+              </tr>
+              <tr>
+                <td class="cn">=&gt;</td>
+                <td><span class="p p-blue">Arrow</span></td>
+                <td>Takes left inputs and runs the right block: <code>({ page }) =&gt; { ... }</code></td>
+              </tr>
+              <tr>
+                <td class="cn">;</td>
+                <td><span class="p p-gray">End Line</span></td>
+                <td>Ends a statement like a period ends a sentence: <code>await page.reload();</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sec" id="js-variables">
+        <div class="sec-label">📦 Building Blocks</div>
+        <h2>Core Data Types &amp; Variables at a Glance</h2>
+        <p>Before diving deeper, here are the 6 core building blocks you will see inside 99% of Playwright files:</p>
+
+        <div class="agrid">
+          <div class="acard">
+            <div class="aschema">Variable · Safe Default</div>
+            <div class="aname">const saveBtn = ...</div>
+            <span class="atype at-kw">const</span>
+            <div class="adesc">Locked variable label. Use this for 95% of locators, responses, and fixed test values so nothing overwrites it by mistake.</div>
+          </div>
+          <div class="acard">
+            <div class="aschema">Variable · Reassignable</div>
+            <div class="aname">let retries = 0;</div>
+            <span class="atype at-kw">let</span>
+            <div class="adesc">Use only when the variable changes later (counters, loops, or values updated step-by-step). Avoid legacy <code>var</code>.</div>
+          </div>
+          <div class="acard">
+            <div class="aschema">Text · Plain Quote</div>
+            <div class="aname">'Email' / "Email"</div>
+            <span class="atype at-tbl">string</span>
+            <div class="adesc">Plain fixed text. Single and double quotes work identically as long as the closing quote matches the opening quote.</div>
+          </div>
+          <div class="acard">
+            <div class="aschema">Text · Dynamic</div>
+            <div class="aname">`/orders/${id}`</div>
+            <span class="atype at-fn">template literal</span>
+            <div class="adesc">Backticks let you inject variables right inside text using <code>${...}</code>. Regular quotes ignore <code>${...}</code>.</div>
+          </div>
+          <div class="acard">
+            <div class="aschema">Container · Named Keys</div>
+            <div class="aname">{ name: 'Save', exact: true }</div>
+            <span class="atype at-view">object {}</span>
+            <div class="adesc">Settings bag used across Playwright options. Always separates label and value with a colon <code>:</code>, never <code>=</code>.</div>
+          </div>
+          <div class="acard">
+            <div class="aschema">Container · Ordered List</div>
+            <div class="aname">['Admin', 'Viewer']</div>
+            <span class="atype at-tbl">array []</span>
+            <div class="adesc">Ordered items starting at position <code>[0]</code>. Loop over arrays with <code>for (const role of roles)</code>.</div>
+          </div>
+        </div>
+
+        <div class="card ph2-card">
+          <div class="card-head">
+            <div class="card-num">2</div>
+            <div class="card-title">const vs let in Real Tests</div>
+            <span class="card-badge">Variables</span>
+          </div>
+          <div class="card-body">
+            <pre><code>const saveBtn = page.getByRole('button', { name: 'Save' });
+await saveBtn.click();
+
+let attempts = 0;
+attempts = attempts + 1;</code></pre>
+            <div class="note note-info">
+              <span class="note-i">i</span>
+              <p><strong>Why is <code>const saveBtn</code> allowed even when a button updates on screen?</strong> Because <code>const</code> locks the variable label in JavaScript — the webpage DOM inside the browser is separate.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="js-strings">
+        <div class="sec-label">💬 Text Rules</div>
+        <h2>Strings, Backticks (` `), and Regex (/ /)</h2>
+        <p>Playwright matches buttons, links, URLs, and toast banners using three text styles:</p>
+
+        <div class="card ph3-card">
+          <div class="card-head">
+            <div class="card-num">3</div>
+            <div class="card-title">Three Text Formats</div>
+            <span class="card-badge">Quotes &amp; Patterns</span>
+          </div>
+          <div class="card-body">
+            <pre><code>// 1. Plain string: fixed text
+await page.getByLabel('Email').fill('qa@shop.com');
+
+// 2. Backticks (` `): insert ${variables} cleanly
+const orderId = 'ORD-42';
+await page.goto(`/orders/${orderId}`);
+
+// 3. Forward slashes (/ /): flexible regex ('i' ignores case)
+await expect(page).toHaveURL(/checkout\/success/i);</code></pre>
+          </div>
+        </div>
+
+        <div class="note note-warn">
+          <span class="note-i">!</span>
+          <p><strong>Backtick rule:</strong> Writing <code>'/orders/${orderId}'</code> with normal single quotes sends the literal word <code>${orderId}</code> to the URL bar. Always switch to backticks <code>`/orders/${orderId}`</code> when injecting variables.</p>
+        </div>
+      </div>
+
+      <div class="sec" id="js-objects-arrays">
+        <div class="sec-label">🗂️ Data Shapes</div>
+        <h2>Objects { key: value } vs Arrays [ item1, item2 ]</h2>
+        <p>Unlike Python, JavaScript functions do not have named keyword parameters like <code>name="Checkout"</code>. Instead, Playwright accepts an <strong>options object</strong> wrapped in <code>{ ... }</code> as a second input — which means colons are mandatory inside <code>{}</code>.</p>
+
+        <div class="card ph1-card">
+          <div class="card-head">
+            <div class="card-num">4</div>
+            <div class="card-title">Objects and Arrays Side by Side</div>
+            <span class="card-badge">Colon Rule</span>
+          </div>
+          <div class="card-body">
+            <pre><code>// OBJECT {}: named settings bag — use colon (:), NEVER equals (=)
+const user = {
+  email: 'alex@example.com',
+  isAdmin: true,
+};
+
+await page.getByRole('button', { name: 'Checkout', exact: true }).click();
+
+// ARRAY []: zero-indexed list
+const sizes = ['Small', 'Medium', 'Large'];
+const firstSize = sizes[0]; // 'Small'</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="js-arrows">
+        <div class="sec-label">⚡ Actions &amp; Callbacks</div>
+        <h2>Functions &amp; Arrow Functions ( ) =&gt; { }</h2>
+        <p>A function is a reusable recipe of steps. Instead of repeating <code>function()</code> inside every <code>test()</code>, Playwright passes shorter <strong>arrow functions</strong>:</p>
+
+        <div class="card ph4-card">
+          <div class="card-head">
+            <div class="card-num">5</div>
+            <div class="card-title">Named Helpers vs Arrow Callbacks</div>
+            <span class="card-badge">=&gt; Syntax</span>
+          </div>
+          <div class="card-body">
+            <pre><code>// Reusable helper function
+async function loginAsAdmin(page) {
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+// Arrow callback passed directly into test()
+test('admin sees dashboard', async ({ page }) => {
+  await loginAsAdmin(page);
+  await expect(page).toHaveURL(/admin/);
+});</code></pre>
+          </div>
+        </div>
+
+        <ul>
+          <li><strong>Left of <code>=&gt;</code>:</strong> Inputs the function receives inside <code>(...)</code>.</li>
+          <li><strong>Right of <code>=&gt;</code>:</strong> Multi-line steps inside <code>{ ... }</code>, or a single direct return value when written without braces (like <code>(res) =&gt; res.status()</code>).</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="js-async">
+        <div class="sec-label">⏳ Timing Rule</div>
+        <h2>async &amp; await — The #1 Playwright Writing Rule</h2>
+        <p>JavaScript lines run in microseconds, while browsers need milliseconds to render elements and process clicks. <code>async</code> and <code>await</code> pause JavaScript gently at each browser step so tests never race ahead.</p>
+
+        <div class="card ph2-card">
+          <div class="card-head">
+            <div class="card-num">6</div>
+            <div class="card-title">When to Write await (And When NOT To)</div>
+            <span class="card-badge">Golden Rule</span>
+          </div>
+          <div class="card-body">
+            <pre><code>test('add item to cart', async ({ page }) => {
+  // 1. NO await: locator is just a saved recipe, not a browser call
+  const addBtn = page.getByRole('button', { name: 'Add to cart' });
+
+  // 2. YES await: actions touch the live browser tab
+  await page.goto('/product/1');
+  await addBtn.click();
+
+  // 3. YES await: web-first expect() retries until visible
+  await expect(page.getByText('1 item in cart')).toBeVisible();
+});</code></pre>
+            <div class="note note-tip">
+              <span class="note-i">i</span>
+              <p><strong>Simple check:</strong> Ask <em>"Does this line talk to the browser right now?"</em> Actions (<code>goto</code>, <code>click</code>, <code>fill</code>) and web assertions (<code>toBeVisible</code>, <code>toHaveText</code>) talk to the browser → use <code>await</code>. Building a locator recipe (<code>page.getByRole(...)</code>) does not → no <code>await</code>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="js-destructuring">
+        <div class="sec-label">🎁 Fixtures Unpacked</div>
+        <h2>Why ({ page }) Has Both () and {}</h2>
+        <p>Playwright does not pass <code>page</code> directly as the first argument. It passes one bundle object containing all fixtures (<code>page</code>, <code>context</code>, <code>browser</code>, <code>request</code>), and wrapping <code>page</code> in curly braces pulls it cleanly out of that bundle.</p>
+
+        <div class="card ph3-card">
+          <div class="card-head">
+            <div class="card-num">7</div>
+            <div class="card-title">Unpacking Multiple Fixtures cleanly</div>
+            <span class="card-badge">Destructuring</span>
+          </div>
+          <div class="card-body">
+            <pre><code>// Playwright sends: { page, context, browser, request }
+// Using ({ page, request }) unpacks just the two tools you need:
+
+test('checkout works', async ({ page, request }) => {
+  await request.post('/api/reset');
+  await page.goto('/checkout');
+});</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="js-typescript">
+        <div class="sec-label">🛡️ Safety Layer</div>
+        <h2>TypeScript Basics (: Type and interface)</h2>
+        <p>TypeScript is JavaScript with safety labels attached to parameters and objects so your editor underlines typos <em>before</em> you ever run Playwright.</p>
+
+        <div class="card ph5-card">
+          <div class="card-head">
+            <div class="card-num">8</div>
+            <div class="card-title">Typed Page Object Pattern</div>
+            <span class="card-badge">TypeScript</span>
+          </div>
+          <div class="card-body">
+            <pre><code>import { type Page, type Locator } from '@playwright/test';
+
+interface LoginInput {
+  email: string;
+  rememberMe: boolean;
+}
+
+export class LoginPage {
+  readonly emailInput: Locator;
+
+  constructor(private readonly page: Page) {
+    this.emailInput = page.getByLabel('Email');
+  }
+
+  async signIn(data: LoginInput): Promise&lt;void&gt; {
+    await this.emailInput.fill(data.email);
+  }
+}</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="js-mistakes">
+        <div class="sec-label">⚠️ Watch Out!</div>
+        <h2>Top 6 Beginner Coding Mistakes (And Exact Fixes)</h2>
+        <p>Every beginner hits these 6 traps at least once — bookmark this visual checklist:</p>
+
+        <div class="elist">
+          <div class="eitem">
+            <div class="eid">RULE #1</div>
+            <div>
+              <div class="etitle">Equals (=) instead of Colon (:) inside Options Objects</div>
+              <div class="edesc">❌ <code>{ name = 'Save' }</code> throws a <code>SyntaxError</code>.<br>✅ Always use a colon inside <code>{}</code>: <code>page.getByRole('button', { name: 'Save' })</code></div>
+            </div>
+          </div>
+          <div class="eitem">
+            <div class="eid">RULE #2</div>
+            <div>
+              <div class="etitle">Using await without async on the Function</div>
+              <div class="edesc">❌ <code>test('x', ({ page }) =&gt; { await page.goto('/'); })</code> crashes immediately.<br>✅ Put <code>async</code> right before <code>({ page }) =&gt;</code> whenever the body uses <code>await</code>.</div>
+            </div>
+          </div>
+          <div class="eitem">
+            <div class="eid">RULE #3</div>
+            <div>
+              <div class="etitle">Missing Curly Braces Around page</div>
+              <div class="edesc">❌ <code>async (page) =&gt;</code> passes the whole fixtures bundle, causing <code>page.goto is not a function</code>.<br>✅ Always destructure with braces: <code>async ({ page }) =&gt;</code></div>
+            </div>
+          </div>
+          <div class="eitem">
+            <div class="eid">RULE #4</div>
+            <div>
+              <div class="etitle">Forgetting await on Web-First expect() Checks</div>
+              <div class="edesc">❌ <code>expect(toast).toBeVisible();</code> starts checking in the background and moves on before it finishes.<br>✅ Always write <code>await expect(toast).toBeVisible();</code></div>
+            </div>
+          </div>
+          <div class="eitem">
+            <div class="eid">RULE #5</div>
+            <div>
+              <div class="etitle">Putting await in Front of a Locator Definition</div>
+              <div class="edesc">❌ <code>const btn = await page.getByRole('button');</code> tries to wait before you act.<br>✅ Keep locator recipes un-awaited: <code>const btn = page.getByRole('button');</code></div>
+            </div>
+          </div>
+          <div class="eitem">
+            <div class="eid">RULE #6</div>
+            <div>
+              <div class="etitle">Writing ${variable} Inside Single or Double Quotes</div>
+              <div class="edesc">❌ <code>'/orders/${id}'</code> sends the literal letters <code>$ { id }</code>.<br>✅ Wrap dynamic strings in backticks: <code>`/orders/${id}`</code></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="js-takeaways">
+        <div class="sec-label">📝 Summary</div>
+        <h2>Key Takeaways</h2>
+        <ul>
+          <li><strong>Default to <code>const</code>:</strong> Only use <code>let</code> when a value must be reassigned later.</li>
+          <li><strong>Colons inside <code>{}</code>:</strong> Objects use <code>{ key: value }</code>; ordered lists use <code>[a, b]</code>.</li>
+          <li><strong>Choose the right quote:</strong> Single/double quotes for static text, backticks for <code>${variables}</code>, slashes for regex <code>/text/i</code>.</li>
+          <li><strong><code>async</code> enables <code>await</code>:</strong> Put <code>async</code> on the callback and <code>await</code> on every browser action and web assertion.</li>
+          <li><strong>Destructure fixtures:</strong> Always write <code>({ page })</code> so Playwright unpacks the browser tab cleanly.</li>
+        </ul>
+      </div>
+
+      <div class="sec" id="js-cheatsheet">
+        <div class="sec-label">📋 Reference</div>
+        <h2>Quick Rule Sheet</h2>
+        <div class="table-wrap">
+          <table class="bordered">
+            <thead>
+              <tr>
+                <th>Goal</th>
+                <th>Exact Syntax Rule</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Import Playwright tools</td>
+                <td><code>import { test, expect } from '@playwright/test';</code></td>
+              </tr>
+              <tr>
+                <td>Start a test with browser tab</td>
+                <td><code>test('title', async ({ page }) =&gt; { ... });</code></td>
+              </tr>
+              <tr>
+                <td>Save a locator without awaiting</td>
+                <td><code>const btn = page.getByRole('button', { name: 'Save' });</code></td>
+              </tr>
+              <tr>
+                <td>Insert a variable inside a URL</td>
+                <td><code>await page.goto(`/orders/${id}`);</code></td>
+              </tr>
+              <tr>
+                <td>Wait &amp; verify visibility safely</td>
+                <td><code>await expect(btn).toBeVisible();</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</body>
+</html>

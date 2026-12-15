@@ -66,6 +66,9 @@ test.describe('Playwright Learning Path', () => {
     await page.locator('#code-drill-editor').fill("await page.getByRole('button', { name: 'Add to Cart' }).click();");
     await page.getByRole('button', { name: 'Check Code' }).click();
     await expect(page.getByText(/Nailed it!/i)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Model Solution' }).click();
+    await expect(page.locator('.quiz-example .code-frame .tok-explainable[data-token="getByRole"]')).toBeVisible();
   });
 
   test('phase 8 live coding topic loads cleanly', async ({ page }) => {
@@ -86,7 +89,7 @@ test.describe('Playwright Learning Path', () => {
     ]);
 
     await expect(page.getByRole('heading', { name: /Playwright Learning Path/i })).toBeVisible();
-    await expect(page.getByText(/Topics:\s*1 \/ 20/i)).toBeVisible();
+    await expect(page.getByText(/Topics:\s*1 \/ 21/i)).toBeVisible();
   });
 
   test('live playwright sandbox demonstrates strict mode violation and passes after loading solution', async ({ page }) => {
@@ -114,9 +117,9 @@ test.describe('Playwright Learning Path', () => {
 
   test('phase groupings, topic topbar title, topic-to-sandbox deep link, and mobile layout alignment hold', async ({ page }) => {
     await page.goto('/#/');
-    await expect(page.getByText(/Phase 1/i)).toBeVisible();
+    await expect(page.getByText(/Phase 0/i)).toBeVisible();
     await expect(page.getByText(/Phase 4/i)).toBeVisible();
-    await expect(page.getByRole('link', { name: /#1 Why Playwright in 2026/i }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /#0 JS & TS Coding Rules/i }).first()).toBeVisible();
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/#/pages/pw-dom-edge-cases.html');
@@ -155,7 +158,7 @@ test.describe('Playwright Learning Path', () => {
     expect(new Set(mobileBoxes.map((b) => b.height)).size).toBe(1);
     expect(mobileBoxes.every((b) => !b.overflowX)).toBe(true);
 
-    for (const url of ['/#/', '/#/pages/pw-dom-edge-cases.html', '/#/sandbox', '/#/interview']) {
+    for (const url of ['/#/', '/#/pages/pw-js-ts-essentials.html', '/#/pages/pw-dom-edge-cases.html', '/#/sandbox', '/#/interview']) {
       await page.goto(url);
       await expect(page.locator('#main-content')).toBeVisible({ timeout: 20_000 });
       const overflow = await page.evaluate(
@@ -285,5 +288,67 @@ test.describe('Playwright Learning Path', () => {
       expect(oauthAuthorizeUrl).toContain('provider=google');
       expect(oauthAuthorizeUrl).toContain('code_challenge=');
     }
+  });
+
+  test('Phase 0 JS/TS Coding Rules topic has clickable syntax rules, Explain panel, and Sandbox error coach', async ({ page }) => {
+    await page.goto('/#/pages/pw-js-ts-essentials.html');
+    await expect(page.getByRole('heading', { name: /JS & TS Coding Rules/i })).toBeVisible({ timeout: 20_000 });
+    const desktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(desktopOverflow).toBeLessThanOrEqual(0);
+
+    const firstFrame = page.locator('.code-frame').first();
+    const asyncTok = firstFrame.locator('.tok-explainable[data-token="async"]').first();
+    await asyncTok.click();
+    const popover = page.locator('#code-token-inspector');
+    await expect(popover).toBeVisible();
+    await expect(popover).toContainText(/Writing rule:/i);
+
+    const insideViewport = await popover.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+    });
+    expect(insideViewport).toBe(true);
+
+    // Click subsequent tokens directly without needing to close first
+    await firstFrame.locator('.tok-explainable[data-token="getByRole"]').first().click();
+    await expect(popover).toContainText(/accessibility role/i);
+
+    await firstFrame.locator('.tok-explainable[data-token="/dashboard/"]').first().click();
+    await expect(popover).toContainText(/Regex Pattern/i);
+
+    await firstFrame.locator('.tok-explainable[data-token="emailBox"]').first().click();
+    await expect(popover).toContainText(/Variable Name You Chose/i);
+
+    await firstFrame.locator('.tok-explainable[data-token="\'Email\'"]').first().click();
+    await expect(popover).toContainText(/Text Value \(String\)/i);
+
+    const progressBefore = (await popover.locator('.code-token-progress').innerText()).trim();
+    await popover.getByRole('button', { name: 'Next code token' }).click();
+    await expect(popover.locator('.code-token-progress')).not.toHaveText(progressBefore);
+    await popover.getByRole('button', { name: 'Previous code token' }).click();
+    await expect(popover.locator('.code-token-progress')).toHaveText(progressBefore);
+
+    await popover.getByRole('button', { name: 'Close token guide' }).click();
+    await expect(popover).toBeHidden();
+
+    await firstFrame.getByRole('button', { name: /Explain code line by line/i }).click();
+    await expect(firstFrame.locator('.code-explain-panel')).toBeVisible();
+    await expect(firstFrame.locator('.code-explain-panel')).toContainText(/Plain-English Breakdown/i);
+
+    const firstExplainItem = firstFrame.locator('.code-explain-item').first();
+    const targetLine = await firstExplainItem.getAttribute('data-line');
+    await firstExplainItem.click();
+    await expect(firstExplainItem).toHaveClass(/is-active/);
+    await expect(firstFrame.locator(`.code-line[data-line="${targetLine}"]`)).toHaveClass(/is-highlighted/);
+
+    await page.goto('/#/sandbox');
+    await page.getByRole('button', { name: /Writing Rules/i }).click();
+    await expect(page.getByText(/Quick Writing Rules:/i)).toBeVisible();
+
+    await page.locator('#sandbox-code-editor').fill("await page.getByRole('button', { name = 'Save' }).click();");
+    await page.getByRole('button', { name: /Run Test/i }).click();
+    await expect(page.locator('.sandbox-logs-panel')).toContainText(/use a colon \(:\) instead of equals \(=\)/i);
   });
 });

@@ -1,6 +1,16 @@
 import type { Topic } from '../../core/entities/Topic';
 
 export const topics: Topic[] = [
+  // ── Phase 0 — Code Basics ────────────────────────────────────────
+  { file: 'pw-js-ts-essentials.html', title: 'JS & TS Coding Rules', number: '0', category: 'Code Basics',
+    desc: 'Learn const/let, objects {}, async/await, ({ page }), and TypeScript rules in plain English before coding tests.',
+    tags: [
+      { label: 'Syntax Rules', color: 'var(--teal)', bg: 'var(--teal-bg)' },
+      { label: 'async/await', color: 'var(--green)', bg: 'var(--green-bg)' },
+      { label: 'Objects {}', color: 'var(--blue)', bg: 'var(--blue-bg)' },
+      { label: 'No Jargon', color: 'var(--violet)', bg: 'var(--violet-bg)' },
+    ],
+  },
   // ── Phase 1 — Foundation ─────────────────────────────────────────
   { file: 'pw-why-playwright.html', title: 'Why Playwright in 2026', number: '1', category: 'Foundation',
     desc: 'Compare Selenium and Playwright to see how auto-waiting and fast connections cut flaky tests.',

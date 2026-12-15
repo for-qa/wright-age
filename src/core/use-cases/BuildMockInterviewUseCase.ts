@@ -33,6 +33,7 @@ export interface InterviewSummary {
 
 const TRACK_TOPICS: Record<Exclude<InterviewTrack, 'all'>, readonly string[]> = {
   fundamentals: [
+    'pw-js-ts-essentials.html',
     'pw-why-playwright.html',
     'pw-setup-first-test.html',
     'pw-locators.html',

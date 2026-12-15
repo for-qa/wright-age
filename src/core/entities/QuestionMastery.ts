@@ -12,6 +12,7 @@ export type MasteryMap = Record<string, QuestionMasteryRecord>;
 export interface CodeDrill {
   readonly id: string;
   readonly category:
+    | 'Syntax & Code Rules'
     | 'Locators & Strict Mode'
     | 'Auto-Wait & Assertions'
     | 'Contexts, Popups & DOM'
@@ -26,6 +27,7 @@ export interface CodeDrill {
   readonly requiredPatterns: readonly string[];
   /** Optional ordered regex sequence that must match strictly left-to-right (call order check). */
   readonly orderedPatterns?: readonly string[];
+  readonly grammarRule?: string;
   readonly hint: string;
   readonly explanation: string;
   readonly topicFile: string;

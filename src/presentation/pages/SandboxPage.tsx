@@ -118,6 +118,7 @@ export function SandboxPage() {
   const [selectedId, setSelectedId] = useState<string>(initialScenario.id);
   const [code, setCode] = useState<string>(initialScenario.starterCode);
   const [showHint, setShowHint] = useState<boolean>(false);
+  const [showRules, setShowRules] = useState<boolean>(false);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [result, setResult] = useState<SandboxRunResult | null>(null);
   const [passedIds, setPassedIds] = useState<string[]>([]);
@@ -267,6 +268,14 @@ export function SandboxPage() {
                 </button>
                 <button
                   type="button"
+                  className={`interview-pill-btn ui-inline-btn${showRules ? ' is-active' : ''}`}
+                  onClick={() => setShowRules((r) => !r)}
+                >
+                  <IconBookOpen size={13} />
+                  <span>{showRules ? 'Hide Rules' : 'Writing Rules'}</span>
+                </button>
+                <button
+                  type="button"
                   className="interview-pill-btn"
                   onClick={() => setCode(activeScenario.solutionCode)}
                 >
@@ -278,6 +287,25 @@ export function SandboxPage() {
                 <div className="note note-info" style={{ marginTop: '0.75rem' }}>
                   <span className="note-i">i</span>
                   <p>{activeScenario.hint}</p>
+                </div>
+              )}
+
+              {showRules && (
+                <div className="note note-tip" style={{ marginTop: '0.75rem' }}>
+                  <span className="note-i">R</span>
+                  <div>
+                    <p>
+                      <strong>Quick Writing Rules:</strong> Use <code>await</code> before every click, fill, goto, or{' '}
+                      <code>expect()</code> check. Put settings inside <code>{'{ name: "..." }'}</code> with a colon{' '}
+                      <code>:</code> (never <code>=</code>), use <code>const</code> for saved locators (without{' '}
+                      <code>await</code>), and wrap variables in backticks like <code>{'`/path/${id}`'}</code>.
+                    </p>
+                    <p style={{ marginTop: '0.4rem' }}>
+                      <Link to="/pages/pw-js-ts-essentials.html" style={{ color: 'var(--green)', fontWeight: 600 }}>
+                        Open full JS &amp; TS Coding Rules lesson →
+                      </Link>
+                    </p>
+                  </div>
                 </div>
               )}
 

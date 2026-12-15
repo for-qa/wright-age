@@ -1,6 +1,188 @@
 import type { Question } from '../../../core/entities/Question';
 
 export const phase1Quizzes: Record<string, Question[]> = {
+  'pw-js-ts-essentials.html': [
+    {
+      section: 'js-anatomy',
+      question: 'What does import { test, expect } from "@playwright/test" do at the top of a test file?',
+      options: [
+        'It downloads and installs Chrome onto your computer',
+        'It loads the test runner and assertion checker from the Playwright package',
+        'It automatically starts recording every click in the browser',
+        'It saves a screenshot file into your test-results folder',
+      ],
+      answerIndex: 1,
+      explanation: '<strong>import</strong> brings reusable tools (here <code>test</code> and <code>expect</code>) from another file or installed package so this file can use them.',
+    },
+    {
+      section: 'js-punctuation',
+      question: 'In JavaScript objects like { name: "Save", exact: true }, which punctuation must separate the setting name and its value?',
+      options: [
+        'An equals sign (=)',
+        'A colon (:)',
+        'A semicolon (;)',
+        'An arrow (=>)',
+      ],
+      answerIndex: 1,
+      explanation: 'Inside curly braces <code>{ ... }</code> for an object of settings, JavaScript always requires a <strong>colon (:)</strong> between the key and its value, never <code>=</code>.',
+    },
+    {
+      section: 'js-punctuation',
+      question: 'What does a single equals sign (=) mean in const total = 50;?',
+      options: [
+        'Ask a yes/no question: does total equal 50?',
+        'Store the value 50 under the label total',
+        'End the JavaScript statement',
+        'Open a new browser page object',
+      ],
+      answerIndex: 1,
+      explanation: 'A single <code>=</code> stores (assigns) a value into a variable. To compare two values for equality, use triple equals <code>===</code>.',
+    },
+    {
+      section: 'js-punctuation',
+      question: 'When you write btn.click(), what do the empty parentheses () tell JavaScript to do?',
+      options: [
+        'Create an empty list of buttons',
+        'Run the click action right now',
+        'Comment out the click line so it does not run',
+        'Store a CSS color rule inside btn',
+      ],
+      answerIndex: 1,
+      explanation: 'Parentheses <code>()</code> after a method name mean <strong>call/run this action now</strong>. Without <code>()</code>, you are only referring to the function itself without running it.',
+    },
+    {
+      section: 'js-variables',
+      question: 'Why do Playwright tests use const instead of let for almost every locator and value?',
+      options: [
+        'const automatically makes the element appear faster on screen',
+        'const keeps the variable label pointed at that same locator or value so it cannot be accidentally reassigned',
+        'let is forbidden inside async functions',
+        'const turns the variable into a global browser cookie',
+      ],
+      answerIndex: 1,
+      explanation: '<strong>const</strong> is the safe default because you cannot accidentally overwrite that variable name later. Only use <code>let</code> when a value needs reassignment (like a loop counter).',
+    },
+    {
+      section: 'js-strings',
+      question: 'Which kind of quotes must you use when inserting a variable like ${orderId} inside text?',
+      options: [
+        "Single quotes: '/orders/${orderId}'",
+        'Double quotes: "/orders/${orderId}"',
+        'Backticks: `/orders/${orderId}`',
+        'Curly braces only: {/orders/${orderId}}',
+      ],
+      answerIndex: 2,
+      explanation: 'Only <strong>backticks (` `)</strong> activate <code>${...}</code> interpolation in JavaScript. Single or double quotes print the literal characters <code>${orderId}</code> instead.',
+    },
+    {
+      section: 'js-strings',
+      question: 'What does the trailing i mean in /checkout/i inside expect(page).toHaveURL(/checkout/i)?',
+      options: [
+        'Match only inside an iframe',
+        'Ignore uppercase/lowercase differences when matching text',
+        'Invert the check so it passes when missing',
+        'Inspect network headers instead of the URL',
+      ],
+      answerIndex: 1,
+      explanation: 'Text wrapped in <code>/pattern/i</code> is a regular expression. The <code>i</code> flag makes the match case-insensitive (so Checkout, checkout, and CHECKOUT all match).',
+    },
+    {
+      section: 'js-objects-arrays',
+      question: 'In const tags = ["Fast", "Reliable", "Free"]; what does tags[0] return?',
+      options: [
+        '"Reliable"',
+        '"Fast"',
+        'The length 3',
+        'An empty object {}',
+      ],
+      answerIndex: 1,
+      explanation: 'Arrays <code>[...]</code> start counting positions at <strong>0</strong> (zero-based index), so <code>tags[0]</code> gives the first item, <code>"Fast"</code>.',
+    },
+    {
+      section: 'js-arrows',
+      question: 'What does async ({ page }) => { ... } mean inside test("login", async ({ page }) => { ... })?',
+      options: [
+        'A math comparison asking if page is greater than or equal to something',
+        'An arrow function that takes the Playwright page fixture and runs the test steps inside { ... }',
+        'An import command loading a third-party page library',
+        'A TypeScript type declaration for numbers',
+      ],
+      answerIndex: 1,
+      explanation: '<code>=&gt;</code> defines an <strong>arrow function</strong>: parameters on the left (<code>{ page }</code>), and the test steps to run inside the curly braces <code>{ ... }</code> on the right.',
+    },
+    {
+      section: 'js-async',
+      question: 'Which line should NOT have the await keyword in front of it?',
+      options: [
+        'page.goto("https://shop.example.com")',
+        'page.getByRole("button", { name: "Buy" }).click()',
+        'const buyBtn = page.getByRole("button", { name: "Buy" });',
+        'expect(page.getByText("Saved")).toBeVisible()',
+      ],
+      answerIndex: 2,
+      explanation: 'Creating a locator recipe with <code>page.getByRole(...)</code> does not talk to the browser yet, so it returns immediately with <strong>no await</strong>. Actions (<code>goto</code>, <code>click</code>) and web assertions (<code>expect().toBeVisible()</code>) must use <code>await</code>.',
+    },
+    {
+      section: 'js-async',
+      question: 'What happens if you use await inside a test callback but forget to write async before ({ page }) =>?',
+      options: [
+        'Playwright automatically switches to synchronous mode',
+        'JavaScript throws a SyntaxError because await is only valid inside async functions',
+        'The browser waits 30 seconds before clicking every button',
+        'The test skips assertions silently',
+      ],
+      answerIndex: 1,
+      explanation: 'You can only pause with <strong>await</strong> inside a function marked <strong>async</strong>. Missing <code>async</code> throws a <code>SyntaxError</code> before the test even starts.',
+    },
+    {
+      section: 'js-destructuring',
+      question: 'Why do Playwright tests wrap page in curly braces like async ({ page }) => instead of async (page) =>?',
+      options: [
+        'Playwright passes one big fixtures object, and { page } extracts just the page property from it',
+        'Curly braces make the browser run in headless mode automatically',
+        'Parentheses alone are reserved for TypeScript interfaces',
+        'It creates an array of 10 open browser tabs',
+      ],
+      answerIndex: 0,
+      explanation: 'That syntax is <strong>object destructuring</strong>: Playwright hands your test a bundle <code>{ page, context, request }</code>, and <code>({ page })</code> pulls out only the <code>page</code> property you asked for.',
+    },
+    {
+      section: 'js-typescript',
+      question: 'In constructor(private readonly page: Page), what does : Page do?',
+      options: [
+        'It launches a new Chromium tab immediately when the file loads',
+        'It tells TypeScript the parameter must be a Playwright Page so your editor checks method names and catches typos',
+        'It converts JavaScript into CSS selectors',
+        'It limits the browser viewport height',
+      ],
+      answerIndex: 1,
+      explanation: '<code>: Page</code> is a <strong>TypeScript type annotation</strong>. It gives autocomplete and catches wrong method names at build time before you even run tests.',
+    },
+    {
+      section: 'js-typescript',
+      question: 'What is the purpose of an interface like interface UserForm { email: string; age: number; } in test code?',
+      options: [
+        'To draw a visible HTML form on the webpage',
+        'To describe the required fields and value types an object must have',
+        'To send an HTTP POST request to the backend',
+        'To store browser cookies across tests',
+      ],
+      answerIndex: 1,
+      explanation: 'A TypeScript <strong>interface</strong> acts like a checklist blueprint for an object, ensuring test data objects have the exact field names and types expected.',
+    },
+    {
+      section: 'js-mistakes',
+      question: 'Spot the bug in this Playwright line: await expect(page.getByText("Welcome")).toBeVisible()',
+      options: [
+        'There is no bug — it awaits a web-first assertion properly',
+        'expect() cannot take a getByText locator',
+        'toBeVisible() requires { timeout = 5000 } with an equals sign',
+        'await should be placed inside expect() instead of before it',
+      ],
+      answerIndex: 0,
+      explanation: 'This line follows every Playwright rule: <strong>await</strong> before <code>expect(...)</code>, locator inside without awaiting the locator, and <code>toBeVisible()</code> called with <code>()</code> so auto-retry works.',
+    },
+  ],
   'pw-why-playwright.html': [
     {
       section: 'wp-intro',

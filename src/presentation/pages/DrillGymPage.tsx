@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { enhanceCodeBlocks } from '../utils/enhanceCodeBlocks';
 import type { CodeDrill, MasteryMap } from '../../core/entities/QuestionMastery';
 import type { InterviewQuestionItem } from '../../core/use-cases/BuildMockInterviewUseCase';
 import {
@@ -48,6 +49,7 @@ function createSeed(): string {
 
 const CODE_CATEGORIES = [
   'All',
+  'Syntax & Code Rules',
   'Locators & Strict Mode',
   'Auto-Wait & Assertions',
   'Contexts, Popups & DOM',
@@ -356,10 +358,17 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
   const [activeDrillId, setActiveDrillId] = useState<string>(codeDrills[0].id);
   const [codeInput, setCodeInput] = useState<string>(codeDrills[0].starter);
   const [showHint, setShowHint] = useState<boolean>(false);
+  const [showRule, setShowRule] = useState<boolean>(false);
   const [showSolution, setShowSolution] = useState<boolean>(false);
+  const solutionContainerRef = useRef<HTMLDivElement>(null);
   const [codeFeedback, setCodeFeedback] = useState<{ passed: boolean; message: string } | null>(
     null,
   );
+
+  useLayoutEffect(() => {
+    if (!showSolution || !solutionContainerRef.current) return;
+    enhanceCodeBlocks(solutionContainerRef.current);
+  }, [activeDrillId, showSolution]);
 
   const filteredDrills: readonly CodeDrill[] = useMemo(() => {
     if (codeCategory === 'All') return codeDrills;
@@ -379,6 +388,7 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
     setActiveDrillId(drill.id);
     setCodeInput(drill.starter);
     setShowHint(false);
+    setShowRule(false);
     setShowSolution(false);
     setCodeFeedback(null);
   }, []);
@@ -479,6 +489,14 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
             </button>
             <button
               type="button"
+              className={`interview-pill-btn ui-inline-btn${showRule ? ' is-active' : ''}`}
+              onClick={() => setShowRule((r) => !r)}
+            >
+              <IconBookOpen size={13} />
+              <span>{showRule ? 'Hide Rule' : 'Writing Rule'}</span>
+            </button>
+            <button
+              type="button"
               className="interview-pill-btn ui-inline-btn"
               onClick={() => setShowSolution((s) => !s)}
             >
@@ -507,6 +525,17 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
             <div className="note note-info" style={{ marginTop: '0.85rem' }}>
               <span className="note-i">i</span>
               <p>{activeDrill.hint}</p>
+            </div>
+          )}
+
+          {showRule && (
+            <div className="note note-tip" style={{ marginTop: '0.85rem' }}>
+              <span className="note-i">R</span>
+              <p>
+                <strong>Why write it this way:</strong>{' '}
+                {activeDrill.grammarRule ??
+                  `${activeDrill.explanation} Start with await on browser actions/assertions, pass settings inside { key: value } with colons, and chain methods with dots (.).`}
+              </p>
             </div>
           )}
 
@@ -542,7 +571,12 @@ function CodeDrillTab({ completedCodeDrills, onMarkDone }: CodeDrillTabProps) {
           )}
 
           {showSolution && (
-            <div className="quiz-example" style={{ marginTop: '0.85rem' }}>
+            <div
+              key={activeDrill.id}
+              ref={solutionContainerRef}
+              className="quiz-example"
+              style={{ marginTop: '0.85rem' }}
+            >
               <span className="quiz-example-label">Model Playwright Solution:</span>
               <pre style={{ marginTop: '0.5rem', marginBottom: 0 }}>
                 <code>{activeDrill.solution}</code>

@@ -8,6 +8,7 @@ import type {
   SandboxRouteHandler,
   SandboxRunResult,
 } from './sandboxTypes';
+import { translateSandboxError } from './sandboxErrorTranslator';
 
 export interface SandboxController {
   readonly root: HTMLElement;
@@ -1109,6 +1110,10 @@ export async function runSandboxScript(
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     runtime.log('Error', 'fail', message, Math.round(performance.now() - startedAt));
+    const coachTip = translateSandboxError(message, rawCode);
+    if (coachTip) {
+      runtime.log('Coach', 'warn', coachTip);
+    }
     return {
       passed: false,
       logs: runtime.getLogs(),

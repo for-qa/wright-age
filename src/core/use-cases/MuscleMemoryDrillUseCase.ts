@@ -249,14 +249,15 @@ export function evaluateCodeDrill(drill: CodeDrill, userCode: string): CodeDrill
     };
   }
 
-  const normalized = trimmed
+  const collapsedRaw = trimmed.replace(/\s+/g, ' ');
+  const normalized = collapsedRaw
     .replaceAll('"', "'")
-    .replaceAll('`', "'")
-    .replace(/\s+/g, ' ');
+    .replaceAll('`', "'");
 
   for (const patternStr of drill.requiredPatterns) {
     const regex = new RegExp(patternStr);
-    if (!regex.test(normalized)) {
+    const target = patternStr.includes(String.raw`\x60`) ? collapsedRaw : normalized;
+    if (!regex.test(target)) {
       return {
         passed: false,
         feedback: `Almost there — check your syntax, await, or Playwright method. Hint: ${drill.hint}`,

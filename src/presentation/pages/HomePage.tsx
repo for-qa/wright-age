@@ -32,6 +32,7 @@ interface CurriculumPhase {
 }
 
 const CURRICULUM_PHASES: readonly CurriculumPhase[] = [
+  { id: 'phase-0', label: 'Phase 0', title: 'JS & TS Coding Rules (Start Here)', minNum: 0, maxNum: 0 },
   { id: 'phase-1', label: 'Phase 1', title: 'Core Foundations & Locators', minNum: 1, maxNum: 4 },
   { id: 'phase-2', label: 'Phase 2', title: 'Architecture, APIs & CI Scale', minNum: 5, maxNum: 10 },
   { id: 'phase-3', label: 'Phase 3', title: 'Browser Internals & Senior SDET', minNum: 11, maxNum: 16 },
@@ -332,7 +333,7 @@ export function HomePage() {
                 className={`interview-pill-btn${filter === 'core' ? ' is-active' : ''}`}
                 onClick={() => setFilter('core')}
               >
-                Core (1–10)
+                Core (0–10)
               </button>
               <button
                 type="button"
