@@ -14,6 +14,7 @@ import {
 import {
   flushBeforeSignOut,
   getSyncState,
+  onAccountDeleted,
   onSignedOut,
   pushNow,
   resolveConflictKeepLocal,
@@ -124,7 +125,7 @@ export function useCloudSession(): CloudSessionState {
       setSeatInfo(info);
       if (!info.open) {
         emitCloudToast(
-          `Beta seats are full (${info.current}/${info.max}). Use local JSON export anytime.`,
+          `Beta seats are full (${info.current}/${info.max}). Your progress stays saved on this device.`,
           'warning',
         );
         return;
@@ -177,8 +178,8 @@ export function useCloudSession(): CloudSessionState {
     setBusy(true);
     try {
       await deleteMyAccount();
-      onSignedOut();
-      emitCloudToast('Cloud account and saved backup deleted.', 'success');
+      onAccountDeleted();
+      emitCloudToast('Cloud account and saved progress deleted.', 'success');
       return true;
     } catch (err) {
       emitCloudToast(friendlyAuthError(err), 'error');

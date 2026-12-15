@@ -9,6 +9,7 @@ import {
   normalizeCloudProgress,
   normalizeCloudQuizAnswers,
   payloadTooLarge,
+  summarizeLearningCounts,
 } from './CloudSyncMergeUseCase';
 
 describe('CloudSyncMergeUseCase', () => {
@@ -25,6 +26,7 @@ describe('CloudSyncMergeUseCase', () => {
       cloudEmpty: false,
       localDirty: true,
       cloudNewer: true,
+      hasSyncBaseline: true,
       cloudSchemaVersion: CLOUD_SCHEMA_VERSION + 1,
     });
 
@@ -34,7 +36,7 @@ describe('CloudSyncMergeUseCase', () => {
     });
   });
 
-  it('pushes local learning when cloud row is empty and pulls when local is empty', () => {
+  it('pushes local learning for new/empty DB user and pulls saved data when local is empty', () => {
     expect(
       decideCloudMerge({
         cloud: null,
@@ -42,6 +44,7 @@ describe('CloudSyncMergeUseCase', () => {
         cloudEmpty: true,
         localDirty: false,
         cloudNewer: false,
+        hasSyncBaseline: false,
         cloudSchemaVersion: CLOUD_SCHEMA_VERSION,
       }),
     ).toEqual({ action: 'push' });
@@ -59,12 +62,33 @@ describe('CloudSyncMergeUseCase', () => {
         cloudEmpty: false,
         localDirty: false,
         cloudNewer: true,
+        hasSyncBaseline: false,
         cloudSchemaVersion: CLOUD_SCHEMA_VERSION,
       }),
     ).toEqual({ action: 'pull', reason: 'cloud_has_data' });
   });
 
-  it('detects two-sided conflict when both local and cloud changed', () => {
+  it('asks user to choose local vs saved data when signing in from unlinked local state with existing DB data', () => {
+    expect(
+      decideCloudMerge({
+        cloud: {
+          schema_version: 1,
+          progress: { completedTopics: { 'pw-locators.html': 123 } },
+          quiz_answers: {},
+          mastery: {},
+          updated_at: '2026-12-13T12:00:00.000Z',
+        },
+        localEmpty: false,
+        cloudEmpty: false,
+        localDirty: false,
+        cloudNewer: true,
+        hasSyncBaseline: false,
+        cloudSchemaVersion: CLOUD_SCHEMA_VERSION,
+      }),
+    ).toEqual({ action: 'conflict', reason: 'initial_link' });
+  });
+
+  it('detects two-sided conflict when previously synced device and cloud both changed', () => {
     expect(
       decideCloudMerge({
         cloud: {
@@ -78,9 +102,10 @@ describe('CloudSyncMergeUseCase', () => {
         cloudEmpty: false,
         localDirty: true,
         cloudNewer: true,
+        hasSyncBaseline: true,
         cloudSchemaVersion: CLOUD_SCHEMA_VERSION,
       }),
-    ).toEqual({ action: 'conflict' });
+    ).toEqual({ action: 'conflict', reason: 'diverged' });
   });
 
   it('normalizes payloads and rejects secret keys or oversized payloads', () => {
@@ -112,5 +137,12 @@ describe('CloudSyncMergeUseCase', () => {
     expect(containsSecretFields({ nested: { apiKey: 'sk-123' } })).toBe(true);
     expect(containsSecretFields({ progress })).toBe(false);
     expect(payloadTooLarge('a'.repeat(100))).toBe(false);
+    expect(summarizeLearningCounts(progress, quiz, mastery)).toEqual({
+      completedTopics: 1,
+      touchedTopics: 1,
+      quizAnswers: 1,
+      masteredQuestions: 0,
+      completedDrills: 1,
+    });
   });
 });

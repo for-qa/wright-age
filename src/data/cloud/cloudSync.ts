@@ -10,6 +10,7 @@ import {
   normalizeCloudQuizAnswers,
   payloadTooLarge,
   type CloudUserStateRow,
+  type ConflictReason,
 } from '../../core/use-cases/CloudSyncMergeUseCase';
 import { getSupabase, isCloudConfigured } from './supabaseClient';
 import {
@@ -43,6 +44,7 @@ export interface SyncStatusState {
   lastSyncedAt: string | null;
   errorMessage: string | null;
   hasConflict: boolean;
+  conflictReason: ConflictReason | null;
   conflictRow: CloudUserStateRow | null;
 }
 
@@ -59,6 +61,7 @@ let state: SyncStatusState = {
   lastSyncedAt: loadCloudSyncMeta().lastSyncedAt,
   errorMessage: null,
   hasConflict: false,
+  conflictReason: null,
   conflictRow: null,
 };
 
@@ -176,6 +179,7 @@ function applyCloudRow(row: CloudUserStateRow, applyPrefs: boolean): void {
     lastSyncedAt: now,
     errorMessage: null,
     hasConflict: false,
+    conflictReason: null,
     conflictRow: null,
   });
 }
@@ -226,6 +230,7 @@ async function performUpsertPush(user: User, isRetry = false): Promise<boolean> 
       lastSyncedAt: now,
       errorMessage: null,
       hasConflict: false,
+      conflictReason: null,
       conflictRow: null,
     });
     broadcastPullSignal(updatedAt);
@@ -261,6 +266,7 @@ async function executeSyncDecision(user: User): Promise<void> {
     cloudEmpty,
     localDirty: meta.pendingPush,
     cloudNewer: isCloudNewer(cloud, meta.lastServerUpdatedAt),
+    hasSyncBaseline: meta.lastServerUpdatedAt !== null,
     cloudSchemaVersion: cloud?.schema_version ?? CLOUD_SCHEMA_VERSION,
   });
 
@@ -284,10 +290,10 @@ async function executeSyncDecision(user: User): Promise<void> {
     setState({
       status: 'conflict',
       hasConflict: true,
+      conflictReason: decision.reason,
       conflictRow: cloud,
-      errorMessage: 'Both this device and the cloud have unsynced changes.',
+      errorMessage: null,
     });
-    emitCloudToast('Sync conflict found — choose local or cloud data in Account.', 'warning');
     return;
   }
 
@@ -301,6 +307,7 @@ async function executeSyncDecision(user: User): Promise<void> {
     lastSyncedAt: meta.lastSyncedAt ?? new Date().toISOString(),
     errorMessage: null,
     hasConflict: false,
+    conflictReason: null,
     conflictRow: null,
   });
 }
@@ -343,7 +350,12 @@ function subscribeRealtimeForUser(user: User): void {
         const meta = loadCloudSyncMeta();
         if (meta.lastServerUpdatedAt === row.updated_at) return;
         if (meta.pendingPush) {
-          setState({ status: 'conflict', hasConflict: true, conflictRow: row });
+          setState({
+            status: 'conflict',
+            hasConflict: true,
+            conflictReason: 'diverged',
+            conflictRow: row,
+          });
           return;
         }
         applyCloudRow(row, true);
@@ -418,13 +430,26 @@ export function onSignedOut(): void {
     lastSyncedAt: loadCloudSyncMeta().lastSyncedAt,
     errorMessage: null,
     hasConflict: false,
+    conflictReason: null,
     conflictRow: null,
   });
 }
 
+export function onAccountDeleted(): void {
+  clearCloudSyncMeta();
+  saveLastCloudUserId(null);
+  onSignedOut();
+}
+
 export async function resolveConflictKeepLocal(): Promise<void> {
   if (!activeUser) return;
-  setState({ status: 'syncing', errorMessage: null, hasConflict: false, conflictRow: null });
+  setState({
+    status: 'syncing',
+    errorMessage: null,
+    hasConflict: false,
+    conflictReason: null,
+    conflictRow: null,
+  });
   saveCloudSyncMeta({ pendingPush: true });
   try {
     await performUpsertPush(activeUser);

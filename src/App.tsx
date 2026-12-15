@@ -11,6 +11,7 @@ import {
   type CloudToastDetail,
 } from './data/cloud/cloudEvents';
 import { startCloudSyncRuntime } from './data/cloud/cloudSync';
+import { SyncChoiceDialog } from './presentation/components/cloud/SyncChoiceDialog';
 import { SkipLink } from './presentation/components/layout/SkipLink';
 
 const HomePage = lazy(() => import('./presentation/pages/HomePage').then(m => ({ default: m.HomePage })));
@@ -91,20 +92,23 @@ function CloudRuntimeBridge() {
     };
   }, []);
 
-  if (!toast) return null;
-
   return (
-    <div className={`cloud-toast is-${toast.tone}`} role="status" aria-live="polite">
-      <span>{toast.message}</span>
-      <button
-        type="button"
-        className="cloud-toast-close"
-        onClick={() => setToast(null)}
-        aria-label="Dismiss notification"
-      >
-        ✕
-      </button>
-    </div>
+    <>
+      <SyncChoiceDialog />
+      {toast && (
+        <div className={`cloud-toast is-${toast.tone}`} role="status" aria-live="polite">
+          <span>{toast.message}</span>
+          <button
+            type="button"
+            className="cloud-toast-close"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 

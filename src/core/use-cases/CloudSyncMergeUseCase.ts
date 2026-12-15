@@ -30,11 +30,13 @@ export interface CloudUserStateRow {
   readonly updated_at: string;
 }
 
+export type ConflictReason = 'initial_link' | 'diverged';
+
 export type MergeDecision =
   | { readonly action: 'abort_schema'; readonly schemaVersion: number }
   | { readonly action: 'push' }
   | { readonly action: 'pull'; readonly reason: 'cloud_has_data' | 'cloud_newer' }
-  | { readonly action: 'conflict' }
+  | { readonly action: 'conflict'; readonly reason: ConflictReason }
   | { readonly action: 'noop' };
 
 export interface MergeInputs {
@@ -43,7 +45,16 @@ export interface MergeInputs {
   readonly cloudEmpty: boolean;
   readonly localDirty: boolean;
   readonly cloudNewer: boolean;
+  readonly hasSyncBaseline: boolean;
   readonly cloudSchemaVersion: number;
+}
+
+export interface LearningCountsSummary {
+  readonly completedTopics: number;
+  readonly touchedTopics: number;
+  readonly quizAnswers: number;
+  readonly masteredQuestions: number;
+  readonly completedDrills: number;
 }
 
 const SECRET_KEYS = new Set(['apikey', 'rememberkey', 'authorization', 'secret', 'password', 'token']);
@@ -177,6 +188,28 @@ export function payloadTooLarge(serialized: string): boolean {
   return new TextEncoder().encode(serialized).length > MAX_CLOUD_PAYLOAD_BYTES;
 }
 
+export function summarizeLearningCounts(
+  progress: CloudProgressBlob,
+  quizAnswers: QuizAnswersByTopic,
+  mastery: CloudMasteryBlob,
+): LearningCountsSummary {
+  let answerCount = 0;
+  for (const topicAnswers of Object.values(quizAnswers)) {
+    answerCount += Object.keys(topicAnswers).length;
+  }
+  const masteredQuestions = Object.values(mastery.records).filter(
+    (rec) => rec.correctStreak >= 3,
+  ).length;
+
+  return {
+    completedTopics: Object.keys(progress.completedTopics).length,
+    touchedTopics: Object.keys(progress.touchedTopics).length,
+    quizAnswers: answerCount,
+    masteredQuestions,
+    completedDrills: mastery.completedCodeDrills.length,
+  };
+}
+
 export function decideCloudMerge(input: MergeInputs): MergeDecision {
   if (input.cloudSchemaVersion > CLOUD_SCHEMA_VERSION) {
     return { action: 'abort_schema', schemaVersion: input.cloudSchemaVersion };
@@ -186,12 +219,15 @@ export function decideCloudMerge(input: MergeInputs): MergeDecision {
     return { action: 'pull', reason: 'cloud_has_data' };
   }
   if (input.cloudEmpty && input.localEmpty) return { action: 'push' };
+  if (!input.hasSyncBaseline) {
+    return { action: 'conflict', reason: 'initial_link' };
+  }
   if (input.cloudNewer && !input.localDirty) {
     return { action: 'pull', reason: 'cloud_newer' };
   }
   if (input.localDirty && !input.cloudNewer) return { action: 'push' };
   if (input.cloudNewer && input.localDirty) {
-    return { action: 'conflict' };
+    return { action: 'conflict', reason: 'diverged' };
   }
   return { action: 'noop' };
 }
