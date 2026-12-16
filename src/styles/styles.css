@@ -11,9 +11,9 @@
   --amber:#a15c07;--amber-bg:#fbf7ee;--amber-border:#ecdcb9;
   --red:#b93838;--red-bg:#fcf2f2;--red-border:#f2cdcd;
   --btn-primary-bg:#1f7a38;--btn-primary-hover:#18612c;
-  --display:'Geist','Inter',system-ui,-apple-system,sans-serif;
+  --display:'Outfit',system-ui,-apple-system,sans-serif;
   --serif:var(--display);
-  --sans:'Inter',system-ui,-apple-system,sans-serif;
+  --sans:'Figtree',system-ui,-apple-system,sans-serif;
   --mono:'JetBrains Mono',monospace;
   --code-font:'JetBrains Mono','JetBrainsMono Nerd Font Mono',monospace;
   --card-bg:#ffffff;
@@ -59,7 +59,8 @@
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;scrollbar-width:thin;scrollbar-color:rgba(138,138,128,0.3) transparent}
 @media (prefers-reduced-motion: no-preference){html{scroll-behavior:smooth}}
-body{font-family:var(--sans);font-size:14.5px;line-height:1.65;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{font-family:var(--sans);font-size:14.5px;line-height:1.6;letter-spacing:0.01em;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+h1,h2,h3,.tb-brand-name,.nav-logo h2{font-family:var(--display)}
 button, select, input, textarea { font-family: inherit; }
 
 /* â”€â”€ PREMIUM SCROLLBARS â”€â”€ */
