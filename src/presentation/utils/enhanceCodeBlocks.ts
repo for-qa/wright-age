@@ -236,15 +236,15 @@ function renderTokenGuidePanel(
         <code class="code-token-pill">${escapeHtml(guide.token)}</code>
         <span class="code-token-cat">${escapeHtml(guide.category)}</span>
       </div>
-      <button type="button" class="code-token-close" aria-label="Close token guide">✕</button>
+      <button type="button" class="code-token-close" aria-label="Close token guide"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <p class="code-token-meaning">${escapeHtml(guide.meaning)}</p>
     <div class="code-token-rule"><strong>Writing rule:</strong> ${escapeHtml(guide.writingRule)}</div>
     ${mistakeHtml}
     <div class="code-token-nav">
-      <button type="button" class="code-token-step-btn" data-step="-1" aria-label="Previous code token"${navDisabled}>← Prev</button>
+      <button type="button" class="code-token-step-btn" data-step="-1" aria-label="Previous code token"${navDisabled}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>Prev</span></button>
       <span class="code-token-progress" aria-live="polite">${progressLabel}</span>
-      <button type="button" class="code-token-step-btn" data-step="1" aria-label="Next code token"${navDisabled}>Next →</button>
+      <button type="button" class="code-token-step-btn" data-step="1" aria-label="Next code token"${navDisabled}><span>Next</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
     </div>
   `;
   inspector.classList.add('is-open');
@@ -423,6 +423,11 @@ const attachCopyButton = (frame: HTMLElement, codeText: string) => {
   });
 };
 
+const INLINE_CHECK_SVG =
+  '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+const INLINE_CROSS_SVG =
+  '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
 const CALLOUT_SVG_MAP: Record<string, string> = {
   i: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="16" x2="12" y2="11"/><circle cx="12" cy="7.5" r="0.9" fill="currentColor" stroke="none"/></svg>',
   '✓': '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
@@ -430,7 +435,130 @@ const CALLOUT_SVG_MAP: Record<string, string> = {
   '!': '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="6.5" x2="12" y2="13.5"/><circle cx="12" cy="17.5" r="0.9" fill="currentColor" stroke="none"/></svg>',
   '⚠': '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/></svg>',
   '❌': '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  '🐳': '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
 };
+
+const SVG_ICON = {
+  check: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+  warn: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/></svg>',
+  code: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+  book: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+  target: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>',
+  chart: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+  sliders: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>',
+  lock: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  zap: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  layers: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+  search: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+} as const;
+
+const SEC_ICON_BY_KEY: Record<string, string> = {
+  '✅': SVG_ICON.check,
+  '⚠': SVG_ICON.warn,
+  '🚫': SVG_ICON.warn,
+  '💣': SVG_ICON.warn,
+  '🚑': SVG_ICON.warn,
+  '💻': SVG_ICON.code,
+  '🏭': SVG_ICON.code,
+  '🔣': SVG_ICON.code,
+  '🔤': SVG_ICON.code,
+  '📋': SVG_ICON.book,
+  '📖': SVG_ICON.book,
+  '📝': SVG_ICON.book,
+  '💬': SVG_ICON.book,
+  '🎯': SVG_ICON.target,
+  '🔍': SVG_ICON.search,
+  '📊': SVG_ICON.chart,
+  '📈': SVG_ICON.chart,
+  '⚙': SVG_ICON.sliders,
+  '🔧': SVG_ICON.sliders,
+  '📐': SVG_ICON.sliders,
+  '🔐': SVG_ICON.lock,
+  '🔑': SVG_ICON.lock,
+  '🛡': SVG_ICON.lock,
+  '💉': SVG_ICON.lock,
+  '⚡': SVG_ICON.zap,
+  '⏳': SVG_ICON.zap,
+  '🔄': SVG_ICON.zap,
+  '🔁': SVG_ICON.zap,
+  '🚀': SVG_ICON.zap,
+  '📦': SVG_ICON.layers,
+  '🗂': SVG_ICON.layers,
+  '📁': SVG_ICON.layers,
+  '🧩': SVG_ICON.layers,
+  '🎁': SVG_ICON.layers,
+  '🏗': SVG_ICON.layers,
+  '🏛': SVG_ICON.layers,
+  '🌳': SVG_ICON.layers,
+  '🔺': SVG_ICON.layers,
+  '🔗': SVG_ICON.layers,
+  '🧪': SVG_ICON.layers,
+};
+
+const LEADING_EMOJI_RE = /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?\s*/u;
+
+function resolveSectionLabelSvg(rawPrefix: string): string {
+  for (const ch of rawPrefix) {
+    if (SEC_ICON_BY_KEY[ch]) return SEC_ICON_BY_KEY[ch];
+  }
+  return SVG_ICON.layers;
+}
+
+function enhanceSectionLabels(root: ParentNode): void {
+  root.querySelectorAll<HTMLElement>('.sec-label').forEach((el) => {
+    if (el.dataset.iconified === 'true') return;
+    const raw = (el.textContent || '').trim();
+    const match = LEADING_EMOJI_RE.exec(raw);
+    if (!match) {
+      el.dataset.iconified = 'true';
+      return;
+    }
+    const cleanText = raw.slice(match[0].length).trim();
+    const svg = resolveSectionLabelSvg(match[0]);
+    el.innerHTML = `<span class="sec-label-icon">${svg}</span><span>${escapeHtml(cleanText)}</span>`;
+    el.dataset.iconified = 'true';
+  });
+}
+
+function replaceInlineStatusSymbols(root: ParentNode): void {
+  const doc = root.ownerDocument || document;
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const parent = node.parentElement;
+      if (!parent) return NodeFilter.FILTER_REJECT;
+      if (parent.closest('pre, code, script, style, button, .code-frame, .quiz-card, .note-i, .card-num')) {
+        return NodeFilter.FILTER_REJECT;
+      }
+      const val = node.nodeValue || '';
+      return val.includes('✅') || val.includes('❌') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    },
+  });
+
+  const nodes: Text[] = [];
+  let current = walker.nextNode();
+  while (current) {
+    nodes.push(current as Text);
+    current = walker.nextNode();
+  }
+
+  nodes.forEach((textNode) => {
+    const parts = (textNode.nodeValue || '').split(/([✅❌])/);
+    if (parts.length <= 1) return;
+    const frag = doc.createDocumentFragment();
+    parts.forEach((part) => {
+      if (part === '✅' || part === '❌') {
+        const badge = doc.createElement('span');
+        badge.className = part === '✅' ? 'inline-status-icon is-pass' : 'inline-status-icon is-fail';
+        badge.setAttribute('aria-hidden', 'true');
+        badge.innerHTML = part === '✅' ? INLINE_CHECK_SVG : INLINE_CROSS_SVG;
+        frag.appendChild(badge);
+      } else if (part) {
+        frag.appendChild(doc.createTextNode(part));
+      }
+    });
+    textNode.parentNode?.replaceChild(frag, textNode);
+  });
+}
 
 function enhanceCalloutIcons(root: ParentNode): void {
   root.querySelectorAll<HTMLElement>('.note-i, .card-num').forEach((el) => {
@@ -441,6 +569,8 @@ function enhanceCalloutIcons(root: ParentNode): void {
     el.innerHTML = svg;
     el.dataset.iconified = 'true';
   });
+  enhanceSectionLabels(root);
+  replaceInlineStatusSymbols(root);
 }
 
 export function enhanceCodeBlocks(root: ParentNode = document) {

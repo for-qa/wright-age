@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSidebar } from '../../store/sidebarContext';
 import { useParams } from 'react-router-dom';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { IconAlertTriangle } from '../icons/AppIcons';
 
 interface SidebarProps {
   readonly isOpen?: boolean;
@@ -51,10 +52,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       className={isOpen ? 'open' : ''}
       aria-label="Topic sections"
     >
-      {sections.map((sec) =>
-        sec.isGroup ? (
-          <div key={`group-${sec.label}`} className="nav-group">{sec.label}</div>
-        ) : (
+      {sections.map((sec) => {
+        if (sec.isGroup) {
+          return <div key={`group-${sec.label}`} className="nav-group">{sec.label}</div>;
+        }
+        const isWarnLink = /^(?:⚠️|⚠)\s*/u.test(sec.label);
+        const cleanLabel = isWarnLink ? sec.label.replace(/^(?:⚠️|⚠)\s*/u, '') : sec.label;
+        return (
           <a
             key={sec.href}
             href={sec.href}
@@ -71,15 +75,16 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 const offsetPosition = elementPosition + window.scrollY - headerOffset;
                 window.scrollTo({
                   top: offsetPosition,
-                  behavior: 'smooth'
+                  behavior: 'smooth',
                 });
               }
             }}
           >
-            {sec.label}
+            {isWarnLink && <IconAlertTriangle size={12} className="nav-warn-icon" />}
+            <span>{cleanLabel}</span>
           </a>
-        )
-      )}
+        );
+      })}
     </nav>
   );
 }

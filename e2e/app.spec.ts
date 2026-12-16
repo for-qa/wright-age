@@ -294,6 +294,8 @@ test.describe('Playwright Learning Path', () => {
     await page.goto('/#/pages/pw-js-ts-essentials.html');
     await expect(page.getByRole('heading', { name: /JS & TS Coding Rules/i })).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('.note-tip .note-i svg').first()).toBeVisible();
+    await expect(page.locator('.sec-label .sec-label-icon svg').first()).toBeVisible();
+    await expect(page.locator('.inline-status-icon.is-pass svg').first()).toBeVisible();
     const desktopOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

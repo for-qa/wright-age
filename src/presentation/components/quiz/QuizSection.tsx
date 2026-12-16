@@ -10,6 +10,7 @@ import { useMasteryStore } from '../../store/masteryStore';
 import { useProgressStore } from '../../store/progressStore';
 import {
   IconBarChart,
+  IconCheck,
   IconCheckCircle,
   IconTrophy,
   IconXCircle,
@@ -344,7 +345,8 @@ export function QuizSection({ topicFile }: Readonly<QuizSectionProps>) {
               style={{ marginLeft: 'auto' }}
               onClick={() => toggleComplete(topicFile, true)}
             >
-              Mark topic completed ✓
+              <IconCheck size={13} strokeWidth={2.5} />
+              <span>Mark topic completed</span>
             </button>
           )}
         </div>
