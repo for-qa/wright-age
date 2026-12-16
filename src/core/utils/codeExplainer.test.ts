@@ -47,6 +47,9 @@ describe('codeExplainer', () => {
     expect(getTokenGuide('emailBox', "const emailBox = page.getByLabel('Email');", 6)?.category).toBe('Variable Name You Chose');
     expect(getTokenGuide("'Email'", "await page.getByLabel('Email');", 22)?.category).toBe('Text Value (String)');
     expect(getTokenGuide("'/login'", "await page.goto('/login');", 16)?.category).toBe('URL / Route String');
+    expect(
+      getTokenGuide('\'[data-testid="search-input"]\'', "By.css('[data-testid=\"search-input\"]')", 7)?.category,
+    ).toBe('CSS Selector String');
     expect(getTokenGuide('200', 'expect(res.status()).toBe(200);', 26)?.category).toBe('HTTP Status Code');
     expect(getTokenGuide('')).toBeNull();
     expect(getTokenGuide(';')).toBeNull();

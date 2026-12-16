@@ -2004,6 +2004,14 @@ function explainStringToken(cleaned: string, before: string): TokenGuide {
       writingRule: 'Short paths like "/login" add automatically onto your baseURL in playwright.config.ts.',
     };
   }
+  if (/(?:By\.css|locator|frameLocator|querySelector)\(\s*$/.test(before) || /^\[[^\]\n]+\]$/.test(inner)) {
+    return {
+      token: cleaned,
+      category: 'CSS Selector String',
+      meaning: `CSS selector ("${inner}") used to match a matching element on the page.`,
+      writingRule: 'Prefer Playwright user-facing locators (getByRole, getByLabel, getByTestId) over raw CSS strings when possible.',
+    };
+  }
   return {
     token: cleaned,
     category: 'Text Value (String)',

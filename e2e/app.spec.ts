@@ -346,6 +346,14 @@ test.describe('Playwright Learning Path', () => {
     await expect(firstExplainItem).toHaveClass(/is-active/);
     await expect(firstFrame.locator(`.code-line[data-line="${targetLine}"]`)).toHaveClass(/is-highlighted/);
 
+    await page.goto('/#/pages/pw-why-playwright.html');
+    await expect(page.getByRole('heading', { level: 1, name: /Why Playwright in 2026/i })).toBeVisible({ timeout: 20_000 });
+    const cssSelectorTok = page.locator('.tok-explainable', { hasText: '[data-testid="search-input"]' }).first();
+    await cssSelectorTok.click();
+    await expect(page.locator('#code-token-inspector')).toBeVisible();
+    await expect(page.locator('#code-token-inspector')).toContainText(/CSS Selector String/i);
+    await page.locator('#code-token-inspector').getByRole('button', { name: 'Close token guide' }).click();
+
     await page.goto('/#/sandbox');
     await page.getByRole('button', { name: /Writing Rules/i }).click();
     await expect(page.getByText(/Quick Writing Rules:/i)).toBeVisible();
