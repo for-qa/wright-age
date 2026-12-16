@@ -27,7 +27,7 @@
       <a href="#js-objects-arrays">Objects {} vs Arrays []</a>
       <div class="nav-group">Playwright Syntax</div>
       <a href="#js-arrows">Arrow Functions =&gt;</a>
-      <a href="#js-async">async / await Golden Rule</a>
+      <a href="#js-async">Sync, Async &amp; async/await</a>
       <a href="#js-destructuring">Why ({ page }) Has Braces</a>
       <a href="#js-typescript">TypeScript (: Type)</a>
       <div class="nav-group">Watch Out!</div>
@@ -325,31 +325,78 @@ test('admin sees dashboard', async ({ page }) => {
       </div>
 
       <div class="sec" id="js-async">
-        <div class="sec-label">⏳ Timing Rule</div>
-        <h2>async &amp; await — The #1 Playwright Writing Rule</h2>
-        <p>JavaScript lines run in microseconds, while browsers need milliseconds to render elements and process clicks. <code>async</code> and <code>await</code> pause JavaScript gently at each browser step so tests never race ahead.</p>
+        <div class="sec-label">⏳ Sync vs Async &amp; Timing Rule</div>
+        <h2>JS, TypeScript, and <code>async</code> / <code>await</code> in Playwright</h2>
+        <p>Before memorizing where <code>await</code> goes, it helps to know <strong>how JavaScript runs</strong> and <strong>why Playwright needs it</strong>. Everything comes down to three simple rules:</p>
+
+        <div class="agrid">
+          <div class="acard">
+            <div class="aschema">1 · Sync by Default</div>
+            <div class="aname">JS &amp; TS Run Line by Line</div>
+            <span class="atype at-kw">single thread + event loop</span>
+            <div class="adesc">JavaScript runs line by line on one main track. Slow tasks (timers, network calls, file reads, and browser steps) are handed off to finish in the background, and their results come back later through the <strong>event loop</strong>. TypeScript turns into JS when run, so it works the exact same way.</div>
+          </div>
+          <div class="acard">
+            <div class="aschema">2 · Separate Browser Process</div>
+            <div class="aname">Why Playwright Needs await</div>
+            <span class="atype at-fn">returns a Promise</span>
+            <div class="adesc">Playwright runs clicks and typing inside a <strong>separate browser process</strong>, not inside your JS code. Calls like <code>page.goto()</code> and <code>page.click()</code> hand back a <strong>Promise</strong> (an "I'll finish later" ticket) right away before the action finishes. Writing <code>await</code> pauses your function until that Promise finishes so steps run one by one.</div>
+          </div>
+          <div class="acard">
+            <div class="aschema">3 · Why async Is Needed</div>
+            <div class="aname">What async Does (2 Jobs)</div>
+            <span class="atype at-view">unlocks await + returns Promise</span>
+            <div class="adesc"><code>await</code> only works inside a function marked <code>async</code>. Putting <code>async</code> on a function does two things: <strong>1)</strong> allows <code>await</code> inside it, and <strong>2)</strong> makes that function return a Promise too so callers can <code>await</code> it <em>(top-level <code>await</code> in ES modules is the one exception)</em>.</div>
+          </div>
+        </div>
 
         <div class="card ph2-card">
           <div class="card-head">
             <div class="card-num">6</div>
+            <div class="card-title">One Example Tying It All Together</div>
+            <span class="card-badge">Sync → Promise → await</span>
+          </div>
+          <div class="card-body">
+            <pre><code>import { test, expect } from '@playwright/test';
+
+test('login works', async ({ page }) => {          // async: allows await inside &amp; returns a Promise
+  await page.goto('https://example.com');          // wait for the browser page to finish loading
+  await page.fill('#user', 'john');                // wait for typing to finish
+  await page.click('button');                      // wait for the click to complete
+  await expect(page.locator('h1')).toBeVisible();  // wait for the check to pass
+});</code></pre>
+            <div class="note note-warn">
+              <span class="note-i">!</span>
+              <p><strong>What happens without <code>await</code>?</strong> Every line fires right away in microseconds — so <code>page.click()</code> tries to click before <code>page.goto()</code> even finishes loading the page, and the test fails or turns flaky.</p>
+            </div>
+            <div class="note note-tip">
+              <span class="note-i">i</span>
+              <p><strong>Key takeaway:</strong> JavaScript doesn't wait on its own. Playwright calls return <strong>Promises</strong>, <code>await</code> makes your code wait for them step by step, and <code>async</code> is what lets <code>await</code> be used (and makes your helper return a Promise too).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card ph1-card">
+          <div class="card-head">
+            <div class="card-num">7</div>
             <div class="card-title">When to Write await (And When NOT To)</div>
             <span class="card-badge">Golden Rule</span>
           </div>
           <div class="card-body">
             <pre><code>test('add item to cart', async ({ page }) => {
-  // 1. NO await: locator is just a saved recipe, not a browser call
+  // 1. NO await: just a saved element finder (does NOT talk to the browser yet)
   const addBtn = page.getByRole('button', { name: 'Add to cart' });
 
-  // 2. YES await: actions touch the live browser tab
+  // 2. YES await: talks to the separate browser &amp; returns a Promise
   await page.goto('/product/1');
   await addBtn.click();
 
-  // 3. YES await: web-first expect() retries until visible
+  // 3. YES await: web-first check retries until visible or time runs out
   await expect(page.getByText('1 item in cart')).toBeVisible();
 });</code></pre>
             <div class="note note-tip">
               <span class="note-i">i</span>
-              <p><strong>Simple check:</strong> Ask <em>"Does this line talk to the browser right now?"</em> Actions (<code>goto</code>, <code>click</code>, <code>fill</code>) and web assertions (<code>toBeVisible</code>, <code>toHaveText</code>) talk to the browser → use <code>await</code>. Building a locator recipe (<code>page.getByRole(...)</code>) does not → no <code>await</code>.</p>
+              <p><strong>Quick rule of thumb:</strong> Ask <em>"Does this line talk to the separate browser right now?"</em> Actions (<code>goto</code>, <code>click</code>, <code>fill</code>) and web checks (<code>toBeVisible</code>, <code>toHaveText</code>) return a Promise → use <code>await</code>. Saving an element finder (<code>page.getByRole(...)</code>) does not → no <code>await</code>.</p>
             </div>
           </div>
         </div>
@@ -362,7 +409,7 @@ test('admin sees dashboard', async ({ page }) => {
 
         <div class="card ph3-card">
           <div class="card-head">
-            <div class="card-num">7</div>
+            <div class="card-num">8</div>
             <div class="card-title">Unpacking Multiple Fixtures cleanly</div>
             <span class="card-badge">Destructuring</span>
           </div>
@@ -385,7 +432,7 @@ test('checkout works', async ({ page, request }) => {
 
         <div class="card ph5-card">
           <div class="card-head">
-            <div class="card-num">8</div>
+            <div class="card-num">9</div>
             <div class="card-title">Typed Page Object Pattern</div>
             <span class="card-badge">TypeScript</span>
           </div>
@@ -470,7 +517,7 @@ export class LoginPage {
           <li><strong>Default to <code>const</code>:</strong> Only use <code>let</code> when a value must be reassigned later.</li>
           <li><strong>Colons inside <code>{}</code>:</strong> Objects use <code>{ key: value }</code>; ordered lists use <code>[a, b]</code>.</li>
           <li><strong>Choose the right quote:</strong> Single/double quotes for static text, backticks for <code>${variables}</code>, slashes for regex <code>/text/i</code>.</li>
-          <li><strong><code>async</code> enables <code>await</code>:</strong> Put <code>async</code> on the callback and <code>await</code> on every browser action and web assertion.</li>
+          <li><strong><code>async</code> + <code>await</code> &amp; Promises:</strong> JS runs line-by-line by default, while Playwright runs in a separate browser process and returns Promises — <code>await</code> waits step by step, and <code>async</code> unlocks <code>await</code> (and returns a Promise).</li>
           <li><strong>Destructure fixtures:</strong> Always write <code>({ page })</code> so Playwright unpacks the browser tab cleanly.</li>
         </ul>
       </div>

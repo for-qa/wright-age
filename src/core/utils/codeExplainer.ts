@@ -23,16 +23,16 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   async: {
     token: 'async',
     category: 'Keyword · Waiting Flow',
-    meaning: 'Marks a function so it is allowed to pause and wait for browser steps to finish.',
+    meaning: 'Does two things on a function: 1) lets await work inside it, and 2) makes the function return a Promise so other code can await it too.',
     writingRule: 'Put async right before ({ page }) => or function name whenever await is used inside.',
-    mistake: 'Using await without async causes a syntax error.',
+    mistake: 'Using await without async causes a syntax error (except top-level await in ES modules).',
   },
   await: {
     token: 'await',
     category: 'Keyword · Async Flow',
-    meaning: 'Pauses at this line until the Playwright browser step or assertion completes.',
-    writingRule: 'Use await on actions (goto, click, fill) and web assertions (expect). Never await locator creation.',
-    mistake: 'Forgetting await before expect() lets the test finish before the check completes.',
+    meaning: 'Pauses your function until a Playwright Promise finishes (needed because Playwright commands run in a separate browser process and return a Promise right away).',
+    writingRule: 'Use await on actions (goto, click, fill) and web checks (expect). Never await locator creation.',
+    mistake: 'Without await, every line fires at once so click() runs before goto() finishes loading — causing failures or flakes.',
   },
   const: {
     token: 'const',
@@ -272,8 +272,8 @@ const TOKEN_GUIDES: Record<string, TokenGuide> = {
   Promise: {
     token: 'Promise',
     category: 'Pending Future Result',
-    meaning: 'Means a step has started and will hand back its result later once you put await in front of it.',
-    writingRule: 'Put await before a Promise to get the finished result (like an API response or text).',
+    meaning: 'An "I will finish later" ticket returned right away by separate browser steps (like page.click()) — await waits until it finishes.',
+    writingRule: 'Put await before a Promise to wait for it (and get any return value like text or an API reply).',
   },
   Page: {
     token: 'Page',

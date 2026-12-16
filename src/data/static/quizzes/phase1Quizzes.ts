@@ -135,6 +135,30 @@ export const phase1Quizzes: Record<string, Question[]> = {
       explanation: 'You can only pause with <strong>await</strong> inside a function marked <strong>async</strong>. Missing <code>async</code> throws a <code>SyntaxError</code> before the test even starts.',
     },
     {
+      section: 'js-async',
+      question: 'Why does Playwright need await before calls like page.goto() and page.click()?',
+      options: [
+        'Because TypeScript removes await during compile so tests run slower',
+        'Because Playwright sends steps to a separate browser process and returns a Promise right away before the step finishes',
+        'Because JavaScript automatically pauses every line until the screen finishes painting',
+        'Because click() only works once per browser tab',
+      ],
+      answerIndex: 1,
+      explanation: 'JS runs line-by-line by default, while Playwright works inside a separate browser process. Calls like <code>page.goto()</code> and <code>page.click()</code> return a <strong>Promise</strong> immediately before finishing — <code>await</code> pauses until that Promise resolves so steps do not fire all at once.',
+    },
+    {
+      section: 'js-async',
+      question: 'What TWO things happen when you mark a function with the async keyword?',
+      options: [
+        'It makes the function run on two CPU threads and skips errors',
+        'It allows await to be used inside the function, and makes the function return a Promise so callers can await it too',
+        'It forces every browser tab to close automatically and retries clicks 3 times',
+        'It replaces all const variables with let',
+      ],
+      answerIndex: 1,
+      explanation: 'Marking a function <strong>async</strong> (1) unlocks <code>await</code> inside its body and (2) ensures the function returns a <strong>Promise</strong>, letting other functions wait on it with <code>await</code>.',
+    },
+    {
       section: 'js-destructuring',
       question: 'Why do Playwright tests wrap page in curly braces like async ({ page }) => instead of async (page) =>?',
       options: [
