@@ -396,6 +396,7 @@ pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit;l
 .note{border-radius:6px;padding:.8rem 1rem;margin:.75rem 0;font-size:13.5px;line-height:1.6;display:flex;gap:.75rem;align-items:flex-start}
 .note > div, .note > p{min-width:0;flex:1}
 .note-i{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);color:var(--ink2);font-family:var(--mono);font-size:11px;font-weight:600;font-style:normal;line-height:1;flex-shrink:0;margin-top:2px;user-select:none}
+.note-i svg,.card-num svg{display:block;flex-shrink:0}
 .note p{margin:0;font-size:inherit}
 .note-info{background:var(--blue-bg);border-left:3px solid var(--blue)}.note-info p{color:#1e3a8a}
 .note-info .note-i{background:#dbeafe;border-color:#93c5fd;color:#1e40af}

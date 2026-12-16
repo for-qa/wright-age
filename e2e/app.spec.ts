@@ -293,6 +293,7 @@ test.describe('Playwright Learning Path', () => {
   test('Phase 0 JS/TS Coding Rules topic has clickable syntax rules, Explain panel, and Sandbox error coach', async ({ page }) => {
     await page.goto('/#/pages/pw-js-ts-essentials.html');
     await expect(page.getByRole('heading', { name: /JS & TS Coding Rules/i })).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.note-tip .note-i svg').first()).toBeVisible();
     const desktopOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
