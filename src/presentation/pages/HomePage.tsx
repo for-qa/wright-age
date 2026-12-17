@@ -51,6 +51,15 @@ function getAccuracyToneColor(percent: number): string {
   return 'var(--red)';
 }
 
+/** Tags that read as APIs/syntax should use the code viewer font. */
+function isCodeishTag(label: string): boolean {
+  return (
+    /[(){}.`]/.test(label) ||
+    /[A-Za-z0-9]\/[A-Za-z0-9]/.test(label) ||
+    /^(getBy|expect|async|await|test\.|page\.|npx|import|export|const|let|var|locator)/i.test(label)
+  );
+}
+
 export function HomePage() {
   const { progress, touchedTopics, quizAnswersByTopic } = useProgressStore();
   const { records, completedCodeDrills } = useMasteryStore();
@@ -412,7 +421,12 @@ export function HomePage() {
                         {topic.tags && (
                           <div className="tc-tags">
                             {topic.tags.map((tag) => (
-                              <span key={tag.label} className="tc-tag">{tag.label}</span>
+                              <span
+                                key={tag.label}
+                                className={`tc-tag${isCodeishTag(tag.label) ? ' is-code' : ''}`}
+                              >
+                                {tag.label}
+                              </span>
                             ))}
                           </div>
                         )}

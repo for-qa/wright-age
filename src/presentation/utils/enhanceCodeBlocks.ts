@@ -227,7 +227,7 @@ function renderTokenGuidePanel(
   inspector.classList.toggle('is-docked-top', clickedLowInViewport);
 
   const mistakeHtml = guide.mistake
-    ? `<div class="code-token-mistake"><strong>Watch out:</strong> ${escapeHtml(guide.mistake)}</div>`
+    ? `<div class="code-token-mistake"><span class="code-token-rule-label">Watch out</span><pre class="code-token-snippet">${escapeHtml(guide.mistake)}</pre></div>`
     : '';
 
   inspector.setAttribute('aria-hidden', 'false');
@@ -240,7 +240,7 @@ function renderTokenGuidePanel(
       <button type="button" class="code-token-close" aria-label="Close token guide"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <p class="code-token-meaning">${escapeHtml(guide.meaning)}</p>
-    <div class="code-token-rule"><strong>Writing rule:</strong> ${escapeHtml(guide.writingRule)}</div>
+    <div class="code-token-rule"><span class="code-token-rule-label">Writing rule</span><pre class="code-token-snippet">${escapeHtml(guide.writingRule)}</pre></div>
     ${mistakeHtml}
     <div class="code-token-nav">
       <button type="button" class="code-token-step-btn" data-step="-1" aria-label="Previous code token"${navDisabled}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>Prev</span></button>
